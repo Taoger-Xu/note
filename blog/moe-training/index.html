@@ -1,0 +1,3327 @@
+<!DOCTYPE html><html lang="zh" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="从“参数量与计算量解耦”出发推导 MoE 的设计，系统梳理 MoE 训练的难点（路由不可导、负载失衡、专家冗余、通信瓶颈、数值稳定性），以及从 GShard、Switch、ST-MoE、DeepSeekMoE 到 DeepSeek-V3 的解决方案。">
+      
+      
+        <meta name="author" content="Jintao Xu">
+      
+      
+        <link rel="canonical" href="https://taoger-xu.github.io/note/blog/moe-training/">
+      
+      
+        <link rel="prev" href="../rl-practice-ppo-dpo-grpo-gspo/">
+      
+      
+        <link rel="next" href="../mini-sglang/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/avatar.jpg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>MoE 训练：从第一性原理到 DeepSeek-V3 - Jintaoxu's Note</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+  
+  
+  
+  
+  <style>:root{--md-annotation-icon:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M8.17%202.76A10.1%2010.1%200%200%201%2012%202c1.31%200%202.61.26%203.83.76%201.21.5%202.31%201.24%203.24%202.17s1.67%202.03%202.17%203.24c.5%201.22.76%202.52.76%203.83%200%202.65-1.05%205.2-2.93%207.07A9.97%209.97%200%200%201%2012%2022a10.1%2010.1%200%200%201-3.83-.76%2010%2010%200%200%201-3.24-2.17A9.97%209.97%200%200%201%202%2012c0-2.65%201.05-5.2%202.93-7.07.93-.93%202.03-1.67%203.24-2.17M12%2017l1.56-3.42L17%2012l-3.44-1.56L12%207l-1.57%203.44L7%2012l3.43%201.58z%22/%3E%3C/svg%3E');}</style>
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=LXGW+WenKai+Screen:300,300i,400,400i,700,700i%7CMonaspace+Krypton:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"LXGW WenKai Screen";--md-code-font:"Monaspace Krypton"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../css/extra.css">
+    
+      <link rel="stylesheet" href="../../css/theme.css">
+    
+      <link rel="stylesheet" href="../../css/home.css">
+    
+      <link rel="stylesheet" href="../../css/topics.css">
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.1.0/style.css">
+    
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Serif+SC:300,300i,400,400i,700,700i&amp;display=fallback">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","UA-XXXXXXXX-X"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","UA-XXXXXXXX-X",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=UA-XXXXXXXX-X",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
+  
+
+    
+    
+  <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#moe-deepseek-v3" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="Jintaoxu's Note" class="md-header__button md-logo" aria-label="Jintaoxu's Note" data-md-component="logo">
+      
+  <img src="../../assets/avatar.jpg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Jintaoxu's Note
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              MoE 训练：从第一性原理到 DeepSeek-V3
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard="" data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"></path></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Taoger-Xu/note" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M202.1 328.7c0 20.9-10.9 55.1-36.7 55.1s-36.7-34.2-36.7-55.1 10.9-55.1 36.7-55.1 36.7 34.2 36.7 55.1M496 278.2c0 31.9-3.2 65.7-17.5 95-37.9 76.6-142.1 74.8-216.7 74.8-75.8 0-186.2 2.7-225.6-74.8-14.6-29-20.2-63.1-20.2-95 0-41.9 13.9-81.5 41.5-113.6-5.2-15.8-7.7-32.4-7.7-48.8 0-21.5 4.9-32.3 14.6-51.8 45.3 0 74.3 9 108.8 36 29-6.9 58.8-10 88.7-10 27 0 54.2 2.9 80.4 9.2 34-26.7 63-35.2 107.8-35.2 9.8 19.5 14.6 30.3 14.6 51.8 0 16.4-2.6 32.7-7.7 48.2 27.5 32.4 39 72.3 39 114.2m-64.3 50.5c0-43.9-26.7-82.6-73.5-82.6-18.9 0-37 3.4-56 6-14.9 2.3-29.8 3.2-45.1 3.2-15.2 0-30.1-.9-45.1-3.2-18.7-2.6-37-6-56-6-46.8 0-73.5 38.7-73.5 82.6 0 87.8 80.4 101.3 150.4 101.3h48.2c70.3 0 150.6-13.4 150.6-101.3m-82.6-55.1c-25.8 0-36.7 34.2-36.7 55.1s10.9 55.1 36.7 55.1 36.7-34.2 36.7-55.1-10.9-55.1-36.7-55.1"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    note
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../.." class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Blog
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../course/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Course
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" hidden="">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Jintaoxu's Note" class="md-nav__button md-logo" aria-label="Jintaoxu's Note" data-md-component="logo">
+      
+  <img src="../../assets/avatar.jpg" alt="logo">
+
+    </a>
+    Jintaoxu's Note
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Taoger-Xu/note" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M202.1 328.7c0 20.9-10.9 55.1-36.7 55.1s-36.7-34.2-36.7-55.1 10.9-55.1 36.7-55.1 36.7 34.2 36.7 55.1M496 278.2c0 31.9-3.2 65.7-17.5 95-37.9 76.6-142.1 74.8-216.7 74.8-75.8 0-186.2 2.7-225.6-74.8-14.6-29-20.2-63.1-20.2-95 0-41.9 13.9-81.5 41.5-113.6-5.2-15.8-7.7-32.4-7.7-48.8 0-21.5 4.9-32.3 14.6-51.8 45.3 0 74.3 9 108.8 36 29-6.9 58.8-10 88.7-10 27 0 54.2 2.9 80.4 9.2 34-26.7 63-35.2 107.8-35.2 9.8 19.5 14.6 30.3 14.6 51.8 0 16.4-2.6 32.7-7.7 48.2 27.5 32.4 39 72.3 39 114.2m-64.3 50.5c0-43.9-26.7-82.6-73.5-82.6-18.9 0-37 3.4-56 6-14.9 2.3-29.8 3.2-45.1 3.2-15.2 0-30.1-.9-45.1-3.2-18.7-2.6-37-6-56-6-46.8 0-73.5 38.7-73.5 82.6 0 87.8 80.4 101.3 150.4 101.3h48.2c70.3 0 150.6-13.4 150.6-101.3m-82.6-55.1c-25.8 0-36.7 34.2-36.7 55.1s10.9 55.1 36.7 55.1 36.7-34.2 36.7-55.1-10.9-55.1-36.7-55.1"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    note
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Blog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    归档
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    归档
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../archive/2026/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分类
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    分类
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../category/agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../category/%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分布式训练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../category/%E5%90%8E%E8%AE%AD%E7%BB%83/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    后训练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../category/%E5%A4%9A%E6%A8%A1%E6%80%81/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    多模态
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../category/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    强化学习
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../category/%E6%8E%A8%E7%90%86%E7%B3%BB%E7%BB%9F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    推理系统
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../category/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    模型架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../category/%E8%AE%AD%E7%BB%83%E7%B3%BB%E7%BB%9F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    训练系统
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../category/%E9%AB%98%E6%95%88%E6%B3%A8%E6%84%8F%E5%8A%9B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    高效注意力
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../course/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Course
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Course
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../course/cs336/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS336
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS336
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_2" id="__nav_3_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs336/lecture/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs336/lecture/flashattention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FlashAttention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_3" id="__nav_3_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lab
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lab
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs336/lab/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../course/cs285/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS285
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS285
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_3_2" id="__nav_3_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lecture/imitation-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Imitation Learning &amp; Flow Policies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lecture/policy-gradients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policy Gradients &amp; Actor-Critic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lecture/value-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Value-Based RL &amp; Q-Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lecture/vi-and-llm-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Control as Inference &amp; LLM RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lecture/model-based-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model-Based RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lecture/offline-rl-exploration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offline RL &amp; Exploration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3_3">
+        
+          
+          <label class="md-nav__link" for="__nav_3_3_3" id="__nav_3_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lab
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lab
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lab/hw1-imitation-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW1 · Imitation Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lab/hw2-policy-gradients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW2 · Policy Gradients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lab/hw3-dqn-sac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW3 · Q-Learning &amp; Actor-Critic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lab/hw4-llm-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW4 · LLM RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs285/lab/hw5-offline-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW5 · Offline RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cmu-agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMU Agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../course/cs329z/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS329Z
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS329Z
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../course/cs329z/lecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lectures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#1-moe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 第一性原理：为什么需要 MoE
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. 第一性原理：为什么需要 MoE">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-dense" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 Dense 模型的“账单”
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 关键观察：参数的两种角色
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-moe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 MoE 的核心等式
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-moe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. MoE 的基本形式
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. MoE 的基本形式">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-top-k" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 标准 Top-K 门控
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 早期演化一览
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-moe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. MoE 训练的难点：从第一性原理推导
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. MoE 训练的难点：从第一性原理推导">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        难点 1：离散路由不可导
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2load-imbalance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        难点 2：正反馈导致的路由坍塌（Load Imbalance）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3hybridityredundancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        难点 3：专家知识的混杂（Hybridity）与冗余（Redundancy）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4all-to-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        难点 4：All-to-All 通信
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        难点 5：数值稳定性
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        难点 6：系统效率的其他问题
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-deepseek-v3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 解决方案的演化：前 DeepSeek-V3 时代
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. 解决方案的演化：前 DeepSeek-V3 时代">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-gshard-switch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 辅助负载均衡损失（GShard / Switch）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-expert-capacity-token-dropping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Expert Capacity 与 Token Dropping
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-router-z-lossst-moe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Router z-loss（ST-MoE）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-deepseekmoe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 DeepSeekMoE：细粒度切分 + 共享专家
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45-deepseek-v2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5 DeepSeek-V2：为通信而设计的路由
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-deepseek-v3moe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. DeepSeek-V3：MoE 训练的系统性解法
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. DeepSeek-V3：MoE 训练的系统性解法">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 整体配置
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-sigmoid" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 Sigmoid 门控
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53-auxiliary-loss-free" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.3 核心创新：无辅助损失负载均衡（Auxiliary-Loss-Free）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.4 补充：序列级辅助损失（极小权重）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#55-batch-vs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.5 Batch 级均衡 vs 序列级均衡：专精化的关键
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#56-node-limited-routing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.6 节点受限路由（Node-Limited Routing）
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#57-token" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.7 不丢 token
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#58-11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.8 训练系统：让 1:1 的通信“消失”
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5.8 训练系统：让 1:1 的通信“消失”">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#581" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.8.1 并行策略
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#582-dualpipe-" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.8.2 DualPipe：计算-通信重叠
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#583-all-to-all-kernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.8.3 跨节点 All-to-All Kernel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#584-tp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.8.4 显存优化（省掉 TP 的前提）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#59-fp8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.9 FP8 混合精度训练
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#510" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.10 训练超参与稳定性
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#511-moe" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.11 推理部署中的 MoE 均衡
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 总结：难点与解法对照表
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        参考文献
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+  <div class="md-content md-content--post" data-md-component="content">
+    <div class="md-sidebar md-sidebar--post" data-md-component="sidebar" data-md-type="navigation">
+      <div class="md-sidebar__scrollwrap">
+        <div class="md-sidebar__inner md-post">
+          <nav class="md-nav md-nav--primary">
+            <div class="md-post__back">
+              <div class="md-nav__title md-nav__container">
+                <a href="../" class="md-nav__link">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+                  <span class="md-ellipsis">
+                    回到主页
+                  </span>
+                </a>
+              </div>
+            </div>
+            
+              <div class="md-post__authors md-typeset">
+                
+                  <div class="md-profile md-post__profile">
+                    <span class="md-author md-author--long">
+                      <img src="https://avatars.githubusercontent.com/Taoger-Xu" alt="JintaoXu">
+                    </span>
+                    <span class="md-profile__description">
+                      <strong>
+                        
+                          JintaoXu
+                        
+                      </strong>
+                      <br>
+                      Creator
+                    </span>
+                  </div>
+                
+              </div>
+            
+            <ul class="md-post__meta md-nav__list">
+              <li class="md-nav__item md-nav__item--section">
+                <div class="md-post__title">
+                  <span class="md-ellipsis">
+                    元数据
+                  </span>
+                </div>
+                <nav class="md-nav">
+                  <ul class="md-nav__list">
+                    <li class="md-nav__item">
+                      <div class="md-nav__link">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 19H5V8h14m-3-7v2H8V1H6v2H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-1V1m-1 11h-5v5h5z"></path></svg>
+                        <time datetime="2026-11-21 00:00:00+00:00" class="md-ellipsis">2026年11月21日</time>
+                      </div>
+                    </li>
+                    
+                    
+                      <li class="md-nav__item">
+                        <div class="md-nav__link">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 3v15h3V3zm3 2 4 13 3-1-4-13zM5 5v13h3V5zM3 19v2h18v-2z"></path></svg>
+                          <span class="md-ellipsis">
+                            分类于
+                            
+                              <a href="../category/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/">模型架构</a>, 
+                              <a href="../category/%E8%AE%AD%E7%BB%83%E7%B3%BB%E7%BB%9F/">训练系统</a></span>
+                        </div>
+                      </li>
+                    
+                    
+                      
+                      <li class="md-nav__item">
+                        <div class="md-nav__link">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 0 8-8 8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8m0-18a10 10 0 0 1 10 10 10 10 0 0 1-10 10C6.47 22 2 17.5 2 12A10 10 0 0 1 12 2m.5 5v5.25l4.5 2.67-.75 1.23L11 13V7z"></path></svg>
+                          <span class="md-ellipsis">
+                            
+                              需要 21 分钟阅读时间
+                            
+                          </span>
+                        </div>
+                      </li>
+                    
+                  </ul>
+                </nav>
+              </li>
+            </ul>
+            
+          </nav>
+          
+        </div>
+      </div>
+    </div>
+    <article class="md-content__inner md-typeset">
+      
+        
+  
+
+
+
+  
+    <a href="https://github.com/Taoger-Xu/note/edit/master/docs/blog/posts/architecture/moe-training.md" title="编辑此页" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"></path></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/Taoger-Xu/note/raw/master/docs/blog/posts/architecture/moe-training.md" title="查看本页的源代码" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"></path></svg>
+    </a>
+  
+
+
+<h1 id="moe-deepseek-v3">MoE 训练：从第一性原理到 DeepSeek-V3<a class="headerlink" href="#moe-deepseek-v3" title="Anchor link to this section for reference">¶</a></h1>
+<p>MoE（Mixture of Experts）的本质只有一句话：<strong>让模型的参数量和单 token 计算量解耦</strong>。但把这句话变成一个能在 2048 张 GPU 上稳定训练 14.8T token 的模型，中间要跨过一连串的坑：路由不可导、负载失衡、专家同质化、All-to-All 通信、低精度数值稳定性……本文从第一性原理出发，先推导“为什么要 MoE、MoE 难在哪”，再沿着 GShard → Switch → ST-MoE → DeepSeekMoE → DeepSeek-V2 → DeepSeek-V3 的脉络，看每一个难点是如何被解决的。</p>
+<!-- more -->
+
+<hr>
+<h2 id="1-moe">1. 第一性原理：为什么需要 MoE<a class="headerlink" href="#1-moe" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="11-dense">1.1 Dense 模型的“账单”<a class="headerlink" href="#11-dense" title="Anchor link to this section for reference">¶</a></h3>
+<p>对一个 Dense Transformer，Scaling Law 告诉我们损失大致是参数量 <span class="arithmatex">\(N\)</span> 与数据量 <span class="arithmatex">\(D\)</span> 的函数：</p>
+<div class="arithmatex">\[
+L(N, D) \approx E + \frac{A}{N^{\alpha}} + \frac{B}{D^{\beta}}
+\]</div>
+<p>而训练计算量近似为</p>
+<div class="arithmatex">\[
+C \approx 6 N D
+\]</div>
+<p>这里隐含了一个“捆绑销售”：<strong>每个 token 都要和全部 <span class="arithmatex">\(N\)</span> 个参数做一次乘加</strong>。想要更大的 <span class="arithmatex">\(N\)</span>（更多知识容量），就必须为每个 token 付出等比例的 FLOPs。</p>
+<h3 id="12">1.2 关键观察：参数的两种角色<a class="headerlink" href="#12" title="Anchor link to this section for reference">¶</a></h3>
+<p>把 Transformer 拆开看，参数大致扮演两种角色：</p>
+<table>
+<thead>
+<tr>
+<th>角色</th>
+<th>主要位置</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>计算/组合</strong>（token 间信息路由、推理）</td>
+<td>Attention</td>
+<td>每个 token 都需要</td>
+</tr>
+<tr>
+<td><strong>记忆/存储</strong>（事实知识、模式）</td>
+<td>FFN</td>
+<td>可以看作巨大的 key-value 记忆体，<strong>单个 token 只需要其中一小部分</strong></td>
+</tr>
+</tbody>
+</table>
+<p>“FFN 是 key-value memory”（Geva et al., 2021）这个视角非常关键：FFN 的第一层 <span class="arithmatex">\(W_1\)</span> 是 key，第二层 <span class="arithmatex">\(W_2\)</span> 是 value，<span class="arithmatex">\(\text{FFN}(x) = W_2\,\sigma(W_1 x)\)</span> 本质上是一次“软查表”。而一次查表只会激活少量条目——既然如此，<strong>为什么每个 token 都要把整张表算一遍？</strong></p>
+<h3 id="13-moe">1.3 MoE 的核心等式<a class="headerlink" href="#13-moe" title="Anchor link to this section for reference">¶</a></h3>
+<p>把一个大 FFN 切成 <span class="arithmatex">\(N_e\)</span> 个小 FFN（专家），每个 token 只经过其中 <span class="arithmatex">\(K\)</span> 个：</p>
+<div class="arithmatex">\[
+\underbrace{N_{\text{total}}}_{\text{决定容量}} \;\gg\; \underbrace{N_{\text{active}}}_{\text{决定 FLOPs}}, \qquad C \approx 6\, N_{\text{active}}\, D
+\]</div>
+<p>以 DeepSeek-V3 为例：总参数 671B，每 token 激活 37B，<strong>用约 37B Dense 的计算量，获得接近 671B 量级的知识容量</strong>。</p>
+<p>这就是 MoE 的全部动机。接下来所有的复杂性，都来自一个事实：<strong>“只算一部分”需要一个决策者（Router），而这个决策是离散的、动态的、跨设备的。</strong></p>
+<hr>
+<h2 id="2-moe">2. MoE 的基本形式<a class="headerlink" href="#2-moe" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="21-top-k">2.1 标准 Top-K 门控<a class="headerlink" href="#21-top-k" title="Anchor link to this section for reference">¶</a></h3>
+<p>对第 <span class="arithmatex">\(t\)</span> 个 token 的隐状态 <span class="arithmatex">\(u_t\)</span>，Router 为每个专家计算亲和度，选出 Top-K：</p>
+<div class="arithmatex">\[
+s_{i,t} = \text{Softmax}_i\!\left(u_t^\top e_i\right), \qquad
+g_{i,t} =
+\begin{cases}
+s_{i,t}, &amp; s_{i,t} \in \text{TopK}(\{s_{j,t}\}, K) \\
+0, &amp; \text{otherwise}
+\end{cases}
+\]</div>
+<div class="arithmatex">\[
+h_t = u_t + \sum_{i=1}^{N_e} g_{i,t}\, \text{FFN}_i(u_t)
+\]</div>
+<p>其中 <span class="arithmatex">\(e_i\)</span> 是专家 <span class="arithmatex">\(i\)</span> 的“质心”向量（Router 权重的第 <span class="arithmatex">\(i\)</span> 行）。</p>
+<pre class="mermaid"><code>flowchart LR
+    X["token u_t"] --&gt; R["Router: s = softmax(W_r u_t)"]
+    R --&gt;|"Top-K 选择"| S{"选中的 K 个专家"}
+    S --&gt; E1["Expert 1"]
+    S --&gt; E3["Expert 3"]
+    S -.-&gt;|"未选中，不计算"| E2["Expert 2"]
+    E1 --&gt;|"× g_1"| SUM["加权求和"]
+    E3 --&gt;|"× g_3"| SUM
+    X --&gt; SUM
+    SUM --&gt; H["h_t"]</code></pre>
+<h3 id="22">2.2 早期演化一览<a class="headerlink" href="#22" title="Anchor link to this section for reference">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>工作</th>
+<th>年份</th>
+<th>关键设计</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shazeer et al. (Outrageously Large NN)</td>
+<td>2017</td>
+<td>Noisy Top-K gating，在 LSTM 间插入 MoE；引入 importance/load 辅助损失</td>
+</tr>
+<tr>
+<td>GShard</td>
+<td>2020</td>
+<td>Transformer + Top-2；<strong>expert capacity</strong>、局部分组、随机路由第二专家、辅助负载损失；首次系统化 Expert Parallel</td>
+</tr>
+<tr>
+<td>Switch Transformer</td>
+<td>2021</td>
+<td><strong>Top-1</strong> 路由，简化通信；capacity factor；router 用 FP32（选择性精度）</td>
+</tr>
+<tr>
+<td>ST-MoE</td>
+<td>2022</td>
+<td><strong>Router z-loss</strong> 解决训练不稳定；系统研究微调过拟合</td>
+</tr>
+<tr>
+<td>Expert Choice</td>
+<td>2022</td>
+<td>反过来让专家挑 token，天然均衡（但破坏因果性，不适合自回归推理）</td>
+</tr>
+<tr>
+<td>MegaBlocks (dMoE)</td>
+<td>2022</td>
+<td>Block-sparse 算子实现 <strong>dropless</strong>，不再需要 capacity</td>
+</tr>
+<tr>
+<td>DeepSeekMoE</td>
+<td>2024</td>
+<td><strong>细粒度专家切分 + 共享专家隔离</strong></td>
+</tr>
+<tr>
+<td>DeepSeek-V2</td>
+<td>2024</td>
+<td>设备受限路由 + 三级负载均衡损失 + 设备级 token dropping</td>
+</tr>
+<tr>
+<td>DeepSeek-V3</td>
+<td>2024</td>
+<td><strong>Sigmoid 门控 + 无辅助损失负载均衡 + 节点受限路由 + DualPipe + FP8</strong></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="3-moe">3. MoE 训练的难点：从第一性原理推导<a class="headerlink" href="#3-moe" title="Anchor link to this section for reference">¶</a></h2>
+<p>与其罗列问题，不如从 MoE 的定义出发，问“哪里会出错”。MoE 相比 Dense 只引入了三样东西：<strong>一个离散的选择函数、一组被分割的参数、一个动态的数据流向</strong>。每一样都带来一类问题。</p>
+<pre class="mermaid"><code>flowchart TD
+    MoE["MoE = 离散选择 + 参数分割 + 动态数据流"]
+    MoE --&gt; A["离散选择 (Router)"]
+    MoE --&gt; B["参数分割 (Experts)"]
+    MoE --&gt; C["动态数据流 (跨设备)"]
+    A --&gt; A1["难点1: 路由不可导，梯度稀疏"]
+    A --&gt; A2["难点2: 正反馈 → 路由坍塌/负载失衡"]
+    A --&gt; A5["难点5: Router logits 数值不稳定"]
+    B --&gt; B1["难点3: 专家知识混杂与冗余"]
+    B --&gt; B2["难点6: 单专家 batch 小、GEMM 效率低；显存大"]
+    C --&gt; C1["难点4: All-to-All 通信瓶颈"]
+    C --&gt; C2["难点2': 设备级不均衡 → 木桶效应 / token drop"]</code></pre>
+<h3 id="1">难点 1：离散路由不可导<a class="headerlink" href="#1" title="Anchor link to this section for reference">¶</a></h3>
+<p>Top-K 是一个阶跃函数。对 Router 参数 <span class="arithmatex">\(e_i\)</span> 的梯度只能通过<strong>被选中专家的门控值</strong> <span class="arithmatex">\(g_{i,t}\)</span> 流回：</p>
+<div class="arithmatex">\[
+\frac{\partial \mathcal{L}}{\partial u_t}\Big|_{\text{router}} = \sum_{i \in \text{TopK}} \frac{\partial \mathcal{L}}{\partial g_{i,t}} \cdot \frac{\partial g_{i,t}}{\partial u_t}, \qquad
+\frac{\partial \mathcal{L}}{\partial g_{i,t}} = \left\langle \frac{\partial \mathcal{L}}{\partial h_t},\, \text{FFN}_i(u_t) \right\rangle
+\]</div>
+<p>这意味着：</p>
+<ul>
+<li><strong>未被选中的专家拿不到任何信号</strong>。Router 永远不知道“如果当初选了专家 j 会不会更好”——这是一个典型的 <strong>exploration–exploitation</strong> 问题，就像只能观察已选动作回报的 bandit。</li>
+<li>当 <span class="arithmatex">\(K=1\)</span> 且不乘门控值时，Router 完全没有梯度。这就是 Switch Transformer 坚持 <span class="arithmatex">\(h = g_i \cdot \text{FFN}_i(u)\)</span> 的原因：门控值是 Router 唯一的梯度通道。</li>
+<li>梯度是<strong>相对的</strong>：在 Softmax 下，提高被选中专家的 <span class="arithmatex">\(s_i\)</span> 等价于压低其他专家；但 Top-K 之外的竞争者是“盲”的。</li>
+</ul>
+<p>早期方案（Shazeer 2017 的 noisy gating）通过在 logits 上加噪声强制探索；后来发现在足够大的 batch 与适当的均衡机制下，噪声并非必需。</p>
+<h3 id="2load-imbalance">难点 2：正反馈导致的路由坍塌（Load Imbalance）<a class="headerlink" href="#2load-imbalance" title="Anchor link to this section for reference">¶</a></h3>
+<p>这是 MoE 最核心的病。推导一下动力学：</p>
+<ol>
+<li>初始化时某个专家 <span class="arithmatex">\(E_a\)</span> 因随机性稍微更受 Router 青睐；</li>
+<li><span class="arithmatex">\(E_a\)</span> 收到更多 token → 获得更多梯度更新 → 在更多输入上变得更好；</li>
+<li>更好的输出使 <span class="arithmatex">\(\partial\mathcal{L}/\partial g_a\)</span> 更负 → Router 进一步提高 <span class="arithmatex">\(s_a\)</span>；</li>
+<li>回到 1。</li>
+</ol>
+<p>这是一个 <strong>rich-get-richer 的正反馈环</strong>，稳态往往是少数专家处理绝大多数 token，其余专家“饿死”（dead experts）。后果是双重的：</p>
+<ul>
+<li><strong>模型层面</strong>：有效参数量退化，MoE 退化为一个小 Dense 模型，容量优势丧失。</li>
+<li><strong>系统层面</strong>：在 Expert Parallel 下，各设备负载不同，整步时间由<strong>最忙的设备</strong>决定（木桶效应）。若设置固定 capacity，超出部分的 token 会被<strong>丢弃（token dropping）</strong>，直接经残差跳过 FFN，损害质量。</li>
+</ul>
+<p>用一个量化指标描述：设一个 batch 有 <span class="arithmatex">\(T\)</span> 个 token，专家 <span class="arithmatex">\(i\)</span> 收到的比例为 <span class="arithmatex">\(f_i\)</span>，理想值为 <span class="arithmatex">\(K/N_e\)</span>。整层耗时 <span class="arithmatex">\(\propto \max_i f_i\)</span>，效率 <span class="arithmatex">\(= \bar f / \max_i f_i\)</span>。</p>
+<h3 id="3hybridityredundancy">难点 3：专家知识的混杂（Hybridity）与冗余（Redundancy）<a class="headerlink" href="#3hybridityredundancy" title="Anchor link to this section for reference">¶</a></h3>
+<p>DeepSeekMoE 论文指出了传统粗粒度 MoE（如 <span class="arithmatex">\(N_e=8\)</span>、<span class="arithmatex">\(K=2\)</span>）的两个结构性问题：</p>
+<ul>
+<li><strong>知识混杂</strong>：专家数量少，每个专家被迫覆盖大量不相关的知识，难以专精。</li>
+<li><strong>知识冗余</strong>：通用知识（语法、常见模式）每个专家都需要，于是被<strong>重复学习在多个专家中</strong>，浪费参数。</li>
+</ul>
+<p>从组合角度看，<span class="arithmatex">\(N_e=16, K=2\)</span> 时每个 token 可用的专家组合只有 <span class="arithmatex">\(\binom{16}{2}=120\)</span> 种，表达力有限。</p>
+<h3 id="4all-to-all">难点 4：All-to-All 通信<a class="headerlink" href="#4all-to-all" title="Anchor link to this section for reference">¶</a></h3>
+<p>专家数多到单卡放不下时需要 <strong>Expert Parallelism (EP)</strong>：专家分布在不同 GPU 上，每层 MoE 需要两次 All-to-All：</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant G0 as GPU0 (Attn + 专家组0)
+    participant G1 as GPU1 (Attn + 专家组1)
+    Note over G0,G1: Attention 在本地完成
+    G0-&gt;&gt;G1: Dispatch: 发送路由到专家组1的 token
+    G1-&gt;&gt;G0: Dispatch: 发送路由到专家组0的 token
+    Note over G0,G1: 本地专家计算 (Grouped GEMM)
+    G1-&gt;&gt;G0: Combine: 把结果送回 token 原所在 GPU
+    G0-&gt;&gt;G1: Combine
+    Note over G0,G1: 加权求和，进入下一层</code></pre>
+<p><strong>计算/通信比</strong>是关键。对每个 token、每个被激活专家（SwiGLU 有 3 个矩阵，隐维 <span class="arithmatex">\(d\)</span>，专家中间维 <span class="arithmatex">\(d_e\)</span>）：</p>
+<div class="arithmatex">\[
+\text{FLOPs} \approx 2 \times 3\, d\, d_e, \qquad \text{Bytes}_{\text{comm}} \approx 2 \times d \times \text{bytes per elem}
+\]</div>
+<p>比值 <span class="arithmatex">\(\approx 3 d_e / \text{bytes}\)</span>，<strong>与 <span class="arithmatex">\(d\)</span> 无关，只和专家中间维 <span class="arithmatex">\(d_e\)</span> 成正比</strong>。细粒度专家（<span class="arithmatex">\(d_e\)</span> 小）恰恰让这个比值变差——这是“细粒度提升模型质量”与“系统效率”之间的根本张力。</p>
+<p>跨节点时更糟：H800 上节点内 NVLink 约 160 GB/s，跨节点 InfiniBand 约 50 GB/s（约 3.2 倍差距）。DeepSeek-V3 报告其跨节点 EP 下<strong>计算与通信之比约为 1:1</strong>——如果不做重叠，一半时间在等网络。</p>
+<blockquote>
+<p>量级估计（以 V3 为例）：每专家 <span class="arithmatex">\(d=7168, d_e=2048\)</span>，前向 <span class="arithmatex">\(\approx 6 \times 7168 \times 2048 \approx 88\)</span> MFLOPs；8 个路由专家 + 1 个共享专家 <span class="arithmatex">\(\approx 0.8\)</span> GFLOPs/token。若一个 token 跨 4 个节点，IB 上 dispatch（FP8）+ combine（BF16）<span class="arithmatex">\(\approx 4 \times 7168 \times 3 \approx 86\)</span> KB。约 <span class="arithmatex">\(10^4\)</span> FLOPs/Byte，而 50 GB/s 的 IB 配合数百 TFLOPS 的实际 FP8 吞吐，需要 <span class="arithmatex">\(\sim 10^4\)</span> FLOPs/Byte 才能掩盖通信——确实是同一量级。</p>
+</blockquote>
+<h3 id="5">难点 5：数值稳定性<a class="headerlink" href="#5" title="Anchor link to this section for reference">¶</a></h3>
+<ul>
+<li><strong>Router logits 爆炸</strong>：Softmax 对大 logits 敏感，在 BF16 下舍入误差会被指数放大（ST-MoE 观察到 logits 越大，训练越容易发散）。</li>
+<li><strong>Loss spike</strong>：路由分布突变会导致某些专家瞬间接收大量“陌生”token，产生大梯度。</li>
+<li><strong>低精度训练放大问题</strong>：FP8 只有 3 位尾数（E4M3），激活中的 outlier 会挤占动态范围。</li>
+</ul>
+<h3 id="6">难点 6：系统效率的其他问题<a class="headerlink" href="#6" title="Anchor link to this section for reference">¶</a></h3>
+<ul>
+<li><strong>显存</strong>：总参数（671B）与优化器状态都要存，即使只激活 37B。</li>
+<li><strong>GEMM 效率</strong>：每个专家收到的 token 数 <span class="arithmatex">\(\approx T K / N_e\)</span>，专家越多、越细，单专家 batch 越小，矩阵乘法越“瘦”，Tensor Core 利用率越低。</li>
+<li><strong>动态 shape</strong>：每步每专家 token 数不同，对 kernel、内存分配、流水线调度都不友好。</li>
+</ul>
+<hr>
+<h2 id="4-deepseek-v3">4. 解决方案的演化：前 DeepSeek-V3 时代<a class="headerlink" href="#4-deepseek-v3" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="41-gshard-switch">4.1 辅助负载均衡损失（GShard / Switch）<a class="headerlink" href="#41-gshard-switch" title="Anchor link to this section for reference">¶</a></h3>
+<p>针对难点 2，最经典的方案是加一个辅助损失：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\text{aux}} = \alpha \cdot N_e \sum_{i=1}^{N_e} f_i \cdot P_i, \qquad
+f_i = \frac{1}{T}\sum_t \mathbb{1}[\text{token } t \to i], \quad
+P_i = \frac{1}{T}\sum_t s_{i,t}
+\]</div>
+<p><strong>为什么是 <span class="arithmatex">\(f_i \cdot P_i\)</span> 而不是 <span class="arithmatex">\(f_i^2\)</span>？</strong> 因为 <span class="arithmatex">\(f_i\)</span> 来自 argmax，不可导；<span class="arithmatex">\(P_i\)</span> 可导。梯度为</p>
+<div class="arithmatex">\[
+\frac{\partial \mathcal{L}_{\text{aux}}}{\partial s_{i,t}} = \frac{\alpha N_e}{T} f_i
+\]</div>
+<p>即：<strong>当前越过载的专家（<span class="arithmatex">\(f_i\)</span> 大），其概率被压得越狠</strong>。当分布均匀时 <span class="arithmatex">\(f_i = P_i = 1/N_e\)</span>（Top-1），损失取最小值 <span class="arithmatex">\(\alpha\)</span>。</p>
+<p><strong>代价</strong>：辅助损失的梯度与语言建模损失的梯度直接相加在 Router 上，二者目标并不一致。<span class="arithmatex">\(\alpha\)</span> 太小 → 均衡不够；<span class="arithmatex">\(\alpha\)</span> 太大 → 强行把 token 分到“不合适”的专家，<strong>损害模型质量</strong>。这个两难是 DeepSeek-V3 要解决的核心问题。</p>
+<h3 id="42-expert-capacity-token-dropping">4.2 Expert Capacity 与 Token Dropping<a class="headerlink" href="#42-expert-capacity-token-dropping" title="Anchor link to this section for reference">¶</a></h3>
+<div class="arithmatex">\[
+\text{capacity} = \left\lceil \frac{T \cdot K}{N_e} \times \text{CF} \right\rceil
+\]</div>
+<p>固定容量让张量 shape 静态化，便于 TPU/XLA 编译与 All-to-All，但超容量的 token 被丢弃。CF 越大越少丢弃，但浪费计算和通信（padding）。MegaBlocks 等 dropless 实现用 block-sparse / grouped GEMM 处理变长，取消了这一权衡。</p>
+<h3 id="43-router-z-lossst-moe">4.3 Router z-loss（ST-MoE）<a class="headerlink" href="#43-router-z-lossst-moe" title="Anchor link to this section for reference">¶</a></h3>
+<p>针对难点 5：</p>
+<div class="arithmatex">\[
+\mathcal{L}_z = \frac{1}{T}\sum_{t}\left(\log \sum_{j} e^{x_{j,t}}\right)^2
+\]</div>
+<p>惩罚 logits 的 log-sum-exp，让 Router logits 保持在小范围内，减少 BF16 舍入误差。配合 <strong>Router 用 FP32 计算</strong>（Switch 的 selective precision），基本解决了门控数值问题。</p>
+<h3 id="44-deepseekmoe">4.4 DeepSeekMoE：细粒度切分 + 共享专家<a class="headerlink" href="#44-deepseekmoe" title="Anchor link to this section for reference">¶</a></h3>
+<p>针对难点 3，DeepSeekMoE 提出两个结构改动：</p>
+<p><strong>(a) 细粒度专家切分（Fine-Grained Expert Segmentation）</strong>：把每个专家的中间维切成 <span class="arithmatex">\(1/m\)</span>，专家数扩大 <span class="arithmatex">\(m\)</span> 倍，激活数也扩大 <span class="arithmatex">\(m\)</span> 倍。<strong>总参数和计算量不变</strong>，但组合数爆炸式增长：</p>
+<div class="arithmatex">\[
+\binom{16}{2} = 120 \quad\longrightarrow\quad \binom{64}{8} \approx 4.4 \times 10^{9}
+\]</div>
+<p>更多更小的专家 → 每个专家负责更窄的知识 → 专精化更高。</p>
+<p><strong>(b) 共享专家隔离（Shared Expert Isolation）</strong>：拿出 <span class="arithmatex">\(K_s\)</span> 个专家<strong>每个 token 都必经</strong>，专门承载通用知识，路由专家则不必重复学习它们：</p>
+<div class="arithmatex">\[
+h_t = u_t + \sum_{i=1}^{K_s}\text{FFN}^{(s)}_i(u_t) + \sum_{i=1}^{N_r} g_{i,t}\,\text{FFN}^{(r)}_i(u_t)
+\]</div>
+<pre class="mermaid"><code>flowchart LR
+    U["u_t"] --&gt; SH["共享专家 (始终激活)"]
+    U --&gt; RT["Router"]
+    RT --&gt; R1["路由专家 1..N_r 中 Top-K"]
+    SH --&gt; ADD["Σ + 残差"]
+    R1 --&gt; ADD
+    U --&gt; ADD</code></pre>
+<p>从第一性原理看，共享专家相当于把“所有 token 共有的梯度方向”从路由专家中剥离出来，使路由专家的梯度更“正交”，减少冗余；同时它也是一个<strong>稳定器</strong>——即使路由暂时糟糕，每个 token 仍有一条可靠的 FFN 通路。</p>
+<h3 id="45-deepseek-v2">4.5 DeepSeek-V2：为通信而设计的路由<a class="headerlink" href="#45-deepseek-v2" title="Anchor link to this section for reference">¶</a></h3>
+<p>DeepSeek-V2（236B 总参，21B 激活，2 共享 + 160 路由专家，Top-6）在 DeepSeekMoE 基础上针对难点 4 与系统级均衡引入：</p>
+<ol>
+<li><strong>设备受限路由（Device-Limited Routing）</strong>：每个 token 的目标专家最多分布在 <span class="arithmatex">\(M=3\)</span> 个设备上——先选亲和度最高的 <span class="arithmatex">\(M\)</span> 个设备，再在其中选 Top-K。实验表明 <span class="arithmatex">\(M \ge 3\)</span> 时性能与无限制路由基本持平。</li>
+<li><strong>三级辅助损失</strong>：专家级（<span class="arithmatex">\(\alpha_1=0.003\)</span>）、设备级（<span class="arithmatex">\(\alpha_2=0.05\)</span>）、通信级（<span class="arithmatex">\(\alpha_3=0.02\)</span>，均衡每台设备的接收量）。</li>
+<li><strong>设备级 token dropping</strong>：按设备 capacity factor 1.0 丢弃低亲和度 token，同时保证约 10% 的序列永不丢弃，以保持训推一致。</li>
+</ol>
+<p>V2 的问题很明显：<strong>三个辅助损失 + token dropping，每一项都在以质量换均衡。</strong></p>
+<hr>
+<h2 id="5-deepseek-v3moe">5. DeepSeek-V3：MoE 训练的系统性解法<a class="headerlink" href="#5-deepseek-v3moe" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="51">5.1 整体配置<a class="headerlink" href="#51" title="Anchor link to this section for reference">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>DeepSeek-V3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>总参数 / 激活参数</td>
+<td>671B / 37B</td>
+</tr>
+<tr>
+<td>层数 / 隐藏维</td>
+<td>61 / 7168</td>
+</tr>
+<tr>
+<td>Dense 层</td>
+<td>前 3 层为 Dense FFN，其余为 MoE</td>
+</tr>
+<tr>
+<td>每层专家</td>
+<td><strong>1 个共享专家 + 256 个路由专家</strong>，专家中间维 2048</td>
+</tr>
+<tr>
+<td>每 token 激活</td>
+<td><strong>8 个路由专家</strong> + 1 个共享专家</td>
+</tr>
+<tr>
+<td>路由约束</td>
+<td>每 token <strong>最多发往 4 个节点</strong></td>
+</tr>
+<tr>
+<td>Attention</td>
+<td>MLA</td>
+</tr>
+<tr>
+<td>其他</td>
+<td>Multi-Token Prediction（深度 1）</td>
+</tr>
+<tr>
+<td>训练数据</td>
+<td>14.8T token</td>
+</tr>
+<tr>
+<td>训练集群</td>
+<td>2048 × H800</td>
+</tr>
+<tr>
+<td>总成本</td>
+<td>2.788M H800 GPU 小时（预训练 2.664M）</td>
+</tr>
+</tbody>
+</table>
+<p>注意 V3 的<strong>稀疏度</strong>：<span class="arithmatex">\(8/256 = 3.1\%\)</span>，比 V2 的 <span class="arithmatex">\(6/160=3.75\%\)</span> 更稀疏，专家更细。这对负载均衡和通信都提出了更高要求。</p>
+<h3 id="52-sigmoid">5.2 Sigmoid 门控<a class="headerlink" href="#52-sigmoid" title="Anchor link to this section for reference">¶</a></h3>
+<p>V3 将 Softmax 换成 Sigmoid，并在选中的专家内部归一化：</p>
+<div class="arithmatex">\[
+s_{i,t} = \sigma\!\left(u_t^\top e_i\right), \qquad
+g'_{i,t} =
+\begin{cases}
+s_{i,t}, &amp; s_{i,t} + b_i \in \text{TopK}(\{s_{j,t} + b_j\}, K_r) \\
+0, &amp; \text{otherwise}
+\end{cases}, \qquad
+g_{i,t} = \frac{g'_{i,t}}{\sum_j g'_{j,t}}
+\]</div>
+<p>为什么这么做？</p>
+<ul>
+<li><strong>解耦竞争</strong>：Softmax 下 256 个专家共享一个归一化分母，任何一个专家亲和度的变化都会影响所有其他专家；Sigmoid 让每个专家的亲和度独立评估，更接近“这个 token 和这个专家匹配吗”的二元问题。</li>
+<li><strong>专家数大时的数值性质</strong>：256 路 Softmax 的概率被摊薄，Top-8 的绝对值很小，归一化后的门控值对 logits 噪声敏感；Sigmoid + 选中后归一化更平稳。</li>
+<li><strong>为偏置项铺路</strong>：下文的 <span class="arithmatex">\(b_i\)</span> 是加在亲和度上的平移量，对 Sigmoid 输出做加法语义清晰；且 <span class="arithmatex">\(b_i\)</span> <strong>只影响选择、不影响门控值</strong>。</li>
+</ul>
+<h3 id="53-auxiliary-loss-free">5.3 核心创新：无辅助损失负载均衡（Auxiliary-Loss-Free）<a class="headerlink" href="#53-auxiliary-loss-free" title="Anchor link to this section for reference">¶</a></h3>
+<p>这是 V3 对难点 2 的回答，来自 Wang et al. (2024)《Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts》。</p>
+<p><strong>思路</strong>：辅助损失的问题在于它通过<strong>梯度</strong>干预 Router，与主任务梯度相互干扰。那能不能<strong>完全绕开梯度</strong>，直接调节“选择”这一步？</p>
+<p><strong>做法</strong>：给每个专家维护一个偏置 <span class="arithmatex">\(b_i\)</span>，只在 Top-K 选择时加到亲和度上，<strong>不参与门控值计算，也不参与反向传播</strong>。每个训练步结束后，按该步整个 batch 上的负载更新：</p>
+<div class="arithmatex">\[
+b_i \leftarrow b_i + \gamma \cdot \text{sign}\!\left(\bar{c} - c_i\right)
+\]</div>
+<p>其中 <span class="arithmatex">\(c_i\)</span> 是专家 <span class="arithmatex">\(i\)</span> 本步接收的 token 数，<span class="arithmatex">\(\bar c\)</span> 是平均值，<span class="arithmatex">\(\gamma\)</span> 是偏置更新速度。过载的专家 <span class="arithmatex">\(b_i\)</span> 下降、欠载的上升。</p>
+<pre class="mermaid"><code>flowchart LR
+    S["亲和度 s_i (sigmoid)"] --&gt; ADD["s_i + b_i"]
+    B["偏置 b_i (无梯度)"] --&gt; ADD
+    ADD --&gt; TOPK["Top-K 选择"]
+    TOPK --&gt; G["门控值 g_i = 归一化的 s_i (不含 b_i)"]
+    G --&gt; OUT["专家输出加权"]
+    TOPK --&gt; CNT["统计每个专家负载 c_i"]
+    CNT --&gt;|"step 结束: b_i += γ·sign(mean - c_i)"| B</code></pre>
+<p><strong>为什么有效？从第一性原理理解：</strong></p>
+<ol>
+<li><strong>控制论视角</strong>：这是一个带积分作用的负反馈控制器，直接打破了难点 2 中的正反馈环。负载是被控量，<span class="arithmatex">\(b_i\)</span> 是控制输入，<span class="arithmatex">\(\gamma\)</span> 是增益。</li>
+<li><strong>梯度纯净</strong>：Router 的梯度 100% 来自语言建模损失，Router 学到的是“真实的匹配度”，不会被均衡目标扭曲；门控值也只反映真实亲和度。</li>
+<li><strong>只做“排名微调”</strong>：<span class="arithmatex">\(b_i\)</span> 只在边界附近改变 Top-K 的归属——一个 token 的第 8 名和第 9 名本来就差不多，把它推给欠载专家代价很小；而对于亲和度显著更高的专家，偏置无法改变选择。</li>
+<li><strong>无因果泄漏</strong>：Expert Choice 等方法依赖同一 batch 内未来 token 的信息，而这里偏置只依赖<strong>历史步</strong>的统计，不会泄露未来信息。</li>
+</ol>
+<p><strong>超参</strong>：前 14.3T token 使用 <span class="arithmatex">\(\gamma = 0.001\)</span>，最后 500B token 设为 <span class="arithmatex">\(\gamma = 0\)</span>（冻结偏置，让路由在训练末期稳定下来）。</p>
+<h3 id="54">5.4 补充：序列级辅助损失（极小权重）<a class="headerlink" href="#54" title="Anchor link to this section for reference">¶</a></h3>
+<p>无辅助损失方法保证的是 <strong>batch 级别</strong>的均衡，单条序列内仍可能极端失衡（比如一整条代码序列全部压到几个“代码专家”上）。V3 保留了一个<strong>极小</strong>的序列级损失作为兜底：</p>
+<div class="arithmatex">\[
+\mathcal{L}_{\text{Bal}} = \alpha \sum_{i=1}^{N_r} f_i P_i, \qquad
+f_i = \frac{N_r}{K_r T}\sum_{t=1}^{T}\mathbb{1}\!\left[s_{i,t} \in \text{TopK}\right], \qquad
+P_i = \frac{1}{T}\sum_{t=1}^{T} \frac{s_{i,t}}{\sum_j s_{j,t}}
+\]</div>
+<p>这里 <span class="arithmatex">\(T\)</span> 是<strong>单条序列</strong>的长度，<span class="arithmatex">\(\alpha = 0.0001\)</span>——比 V2 的 0.003 小一个半数量级，几乎只起防止极端情况的作用。</p>
+<h3 id="55-batch-vs">5.5 Batch 级均衡 vs 序列级均衡：专精化的关键<a class="headerlink" href="#55-batch-vs" title="Anchor link to this section for reference">¶</a></h3>
+<p>V3 论文做了一组很有启发的消融（1B MoE，验证集 loss）：</p>
+<table>
+<thead>
+<tr>
+<th>均衡方式</th>
+<th>Validation Loss</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>序列级辅助损失</td>
+<td>2.258</td>
+</tr>
+<tr>
+<td>无辅助损失（batch 级）</td>
+<td>2.253</td>
+</tr>
+<tr>
+<td>batch 级辅助损失</td>
+<td>2.253</td>
+</tr>
+</tbody>
+</table>
+<p>结论：<strong>真正关键的不是“有没有辅助损失”，而是“在多大的范围内强制均衡”</strong>。序列级均衡要求每条序列都均匀用到所有专家，这与“专家按领域专精”的目标直接矛盾；batch 级均衡则允许一条代码序列集中使用代码专家，只要整个 batch 在宏观上均衡即可。论文的专家负载可视化也显示，无辅助损失模型在 Pile 的不同领域上呈现出明显更强的专家专精模式。</p>
+<p>batch 级均衡的风险有二：(1) 小 batch / 单序列内不均衡；(2) 推理时领域分布偏移导致不均衡。前者靠大规模 EP 和 DP 带来的大 batch 以及上面的极小序列损失兜底，后者靠推理时的<strong>冗余专家部署</strong>解决（见 5.10）。</p>
+<h3 id="56-node-limited-routing">5.6 节点受限路由（Node-Limited Routing）<a class="headerlink" href="#56-node-limited-routing" title="Anchor link to this section for reference">¶</a></h3>
+<p>延续 V2 的思路但以<strong>节点</strong>为单位：256 个路由专家分布在 8 个节点上（每节点 32 个），每个 token 最多发往 <span class="arithmatex">\(M=4\)</span> 个节点。选节点的规则是：对每个节点，取其上亲和度最高的 <span class="arithmatex">\(K_r/M = 2\)</span> 个专家的分数之和，选总分最高的 4 个节点，再在这 4 个节点的专家中选 Top-8。</p>
+<p>这直接把跨节点 IB 流量限定在“每 token 至多 4 份”，配合下面的通信 kernel，IB 与 NVLink 可以完全重叠。</p>
+<h3 id="57-token">5.7 不丢 token<a class="headerlink" href="#57-token" title="Anchor link to this section for reference">¶</a></h3>
+<p>得益于有效的负载均衡，V3 <strong>在训练和推理中都不丢弃任何 token</strong>——这同时消除了 V2 中“为保持训推一致而保留 10% 不丢弃序列”的特殊处理。</p>
+<h3 id="58-11">5.8 训练系统：让 1:1 的通信“消失”<a class="headerlink" href="#58-11" title="Anchor link to this section for reference">¶</a></h3>
+<h4 id="581">5.8.1 并行策略<a class="headerlink" href="#581" title="Anchor link to this section for reference">¶</a></h4>
+<ul>
+<li><strong>16 路流水线并行（PP）</strong></li>
+<li><strong>64 路专家并行（EP），跨 8 个节点</strong></li>
+<li><strong>ZeRO-1 数据并行</strong></li>
+<li><strong>不使用张量并行（TP）</strong>——通过极致的显存优化省去了 TP 带来的通信</li>
+</ul>
+<h4 id="582-dualpipe-">5.8.2 DualPipe：计算-通信重叠<a class="headerlink" href="#582-dualpipe-" title="Anchor link to this section for reference">¶</a></h4>
+<p>难点 4 的系统解法。核心思想：<strong>一个 micro-batch 在做通信时，另一个 micro-batch 在做计算</strong>。</p>
+<p>DualPipe 把每个 chunk 拆成四段：<strong>Attention、All-to-All Dispatch、MLP、All-to-All Combine</strong>；反向时进一步把 Attention 和 MLP 拆成“对输入求梯度”与“对权重求梯度”两部分（借鉴 ZeroBubble）。然后把<strong>一个前向 chunk 与另一个反向 chunk 配对</strong>，手工编排执行顺序，并调节分配给通信与计算的 GPU SM 比例，使得：</p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph COMP["计算流"]
+        direction LR
+        A1["ATTN (B)"] --&gt; A2["ATTN (F)"] --&gt; M1["MLP (B)"] --&gt; M2["MLP (F)"]
+    end
+    subgraph COMM["通信流"]
+        direction LR
+        C1["DISPATCH (F)"] --&gt; C2["COMBINE (B)"] --&gt; C3["DISPATCH (B)"] --&gt; C4["COMBINE (F)"]
+    end</code></pre>
+<p>前向的 All-to-All 被反向的计算掩盖，反之亦然。在此之上，DualPipe 采用<strong>双向流水</strong>：从流水线的两端同时注入 micro-batch，进一步压缩气泡。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>气泡</th>
+<th>参数副本</th>
+<th>激活</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1F1B</td>
+<td><span class="arithmatex">\((PP-1)(F+B)\)</span></td>
+<td>1×</td>
+<td><span class="arithmatex">\(PP\)</span></td>
+</tr>
+<tr>
+<td>ZB1P</td>
+<td><span class="arithmatex">\((PP-1)(F+B-2W)\)</span></td>
+<td>1×</td>
+<td><span class="arithmatex">\(PP\)</span></td>
+</tr>
+<tr>
+<td><strong>DualPipe</strong></td>
+<td><span class="arithmatex">\((\frac{PP}{2}-1)(F\&amp;B + B - 3W)\)</span></td>
+<td><strong>2×</strong></td>
+<td><span class="arithmatex">\(PP+1\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>其中 <span class="arithmatex">\(F\&amp;B\)</span> 表示相互重叠的前向+反向 chunk 时间，<span class="arithmatex">\(W\)</span> 为权重梯度时间。DualPipe 需要两份参数副本，但由于 EP 规模很大，每卡上的参数本来就不多，这点额外开销可以接受。<strong>最重要的性质是：只要保持计算/通信比恒定，扩大模型时仍可在跨节点使用细粒度专家，并做到近乎零的 All-to-All 开销。</strong></p>
+<h4 id="583-all-to-all-kernel">5.8.3 跨节点 All-to-All Kernel<a class="headerlink" href="#583-all-to-all-kernel" title="Anchor link to this section for reference">¶</a></h4>
+<p>利用 IB（50 GB/s）与 NVLink（160 GB/s）的带宽差：</p>
+<ol>
+<li>token 先经 <strong>IB</strong> 发往目标节点上<strong>与本卡同 local index</strong> 的 GPU（每个目标节点只发一次）；</li>
+<li>到达后立即经 <strong>NVLink</strong> 转发给该节点内真正持有目标专家的 GPU；</li>
+<li>IB 与 NVLink 流水重叠。</li>
+</ol>
+<p>因为节点受限到 4 个，且 NVLink 带宽约是 IB 的 3.2 倍，平均每节点可以选 3.2 个专家而不引入额外 NVLink 开销——这意味着在相同通信成本下，激活专家数理论上可扩展到 <span class="arithmatex">\(4 \times 3.2 \approx 13\)</span> 个。</p>
+<p>实现上只用了 H800 132 个 SM 中的 <strong>20 个</strong>做通信，采用 warp specialization（10 个通信 channel，分别负责 IB 发送、IB→NVLink 转发、NVLink 接收等），定制 PTX 指令、自动调节通信 chunk 大小，以减少对 L2 cache 的占用和对计算 SM 的干扰。这部分后来开源为 <strong>DeepEP</strong>。</p>
+<h4 id="584-tp">5.8.4 显存优化（省掉 TP 的前提）<a class="headerlink" href="#584-tp" title="Anchor link to this section for reference">¶</a></h4>
+<ul>
+<li><strong>重计算</strong>：反向时重算 RMSNorm 和 MLA 的上投影，不保存它们的输出激活；</li>
+<li><strong>EMA 放 CPU</strong>：模型参数的指数移动平均异步存于 CPU 内存；</li>
+<li><strong>共享 Embedding 与输出头</strong>：MTP 模块与主模型部署在同一 PP rank 上，物理共享 embedding 和 output head 的参数及梯度。</li>
+</ul>
+<h3 id="59-fp8">5.9 FP8 混合精度训练<a class="headerlink" href="#59-fp8" title="Anchor link to this section for reference">¶</a></h3>
+<p>难点 5、6 的另一面：<strong>MoE 的 FLOPs 和通信量都很大，降精度收益巨大，但 outlier 让 FP8 很危险</strong>。V3 是首个在超大规模上验证 FP8 训练可行的公开工作，相对 BF16 基线的 loss 相对误差始终 <strong>&lt; 0.25%</strong>。</p>
+<p><strong>(1) 哪些用 FP8、哪些不用</strong></p>
+<ul>
+<li>绝大多数 GEMM（Fprop / Dgrad / Wgrad）用 FP8；</li>
+<li>保持 BF16/FP32 的组件：<strong>Embedding、输出头、MoE 门控（Router）、Normalization、Attention 算子</strong>——这些要么对精度敏感，要么计算占比小；</li>
+<li>Master weights、权重梯度用 FP32；AdamW 一二阶矩用 BF16。</li>
+</ul>
+<p>注意 <strong>Router 保持高精度</strong> 是自 Switch Transformer 以来的共识，V3 也延续了这一点。</p>
+<p><strong>(2) 细粒度量化——对付 outlier</strong></p>
+<p>per-tensor 量化下，一个 outlier 就会拉大 scale，让其他值全部挤到低精度区间。V3 使用：</p>
+<ul>
+<li>激活：<strong>1×128 tile-wise</strong>（每 token 每 128 个通道一个 scale）</li>
+<li>权重：<strong>128×128 block-wise</strong></li>
+</ul>
+<p>scale 的粒度足够细，outlier 只影响局部。</p>
+<p><strong>(3) 提高累加精度</strong></p>
+<p>H800 Tensor Core 的 FP8 GEMM 累加实际只保留约 14 位精度，K 维很大时误差显著（论文测得 K=4096 时可达约 2% 的相对误差）。V3 的做法是每累加 <span class="arithmatex">\(N_C = 128\)</span> 个元素（即 4 次 WGMMA），就把部分和<strong>提升到 CUDA Core 上的 FP32 寄存器</strong>中累加，同时在这里乘上细粒度 scale——两件事合并，几乎无额外开销。</p>
+<p><strong>(4) 全部用 E4M3</strong></p>
+<p>以往做法是前向 E4M3、反向梯度 E5M2（更大动态范围）。由于细粒度量化已经解决了动态范围问题，V3 全部采用尾数更多的 <strong>E4M3</strong>。</p>
+<p><strong>(5) 低精度存储与通信——直接服务于 MoE</strong></p>
+<ul>
+<li>缓存的激活以 FP8 存储（供 Linear 反向使用）；</li>
+<li><strong>MoE Dispatch 用 FP8 通信</strong>（量化在 dispatch 前完成，直接对接 FP8 Fprop），通信量减半；</li>
+<li><strong>MoE Combine 保持 BF16</strong>（精度敏感）；</li>
+<li>MoE down-projection 的输入激活及对应反向梯度，使用<strong>2 的整数次幂</strong>作为 scale，避免额外量化误差；SwiGLU 的输出则在反向时重算。</li>
+</ul>
+<h3 id="510">5.10 训练超参与稳定性<a class="headerlink" href="#510" title="Anchor link to this section for reference">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>超参</th>
+<th>设置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>学习率</td>
+<td>2K 步线性 warmup 到 <span class="arithmatex">\(2.2\times10^{-4}\)</span>，保持到 10T token；随后 4.3T token 余弦衰减到 <span class="arithmatex">\(2.2\times10^{-5}\)</span>；最后 500B token 中前 333B 用 <span class="arithmatex">\(2.2\times10^{-5}\)</span>，后 167B 用 <span class="arithmatex">\(7.3\times10^{-6}\)</span></td>
+</tr>
+<tr>
+<td>Batch size</td>
+<td>前 469B token 从 3072 逐步增长到 15360，之后保持</td>
+</tr>
+<tr>
+<td>偏置更新速度 <span class="arithmatex">\(\gamma\)</span></td>
+<td>前 14.3T token 为 0.001，最后 500B 为 0</td>
+</tr>
+<tr>
+<td>序列级均衡损失 <span class="arithmatex">\(\alpha\)</span></td>
+<td>0.0001</td>
+</tr>
+<tr>
+<td>MTP 损失权重 <span class="arithmatex">\(\lambda\)</span></td>
+<td>前 10T 为 0.3，之后为 0.1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>整个训练过程没有出现不可恢复的 loss spike，也没有任何回滚。</strong> 这是前面所有设计的综合结果：Router 梯度纯净（无辅助损失干扰）、Router 高精度、细粒度 FP8 量化、不丢 token、共享专家提供稳定通路。</p>
+<h3 id="511-moe">5.11 推理部署中的 MoE 均衡<a class="headerlink" href="#511-moe" title="Anchor link to this section for reference">¶</a></h3>
+<p>训练时 batch 级均衡在推理时会面临领域分布偏移，V3 的部署方案：</p>
+<ul>
+<li><strong>Prefill</strong>：最小部署单元 4 节点 32 GPU，Attention 用 TP4 + SP + DP8，MoE 用 EP32；部署 <strong>32 个冗余专家</strong>——根据线上统计周期性（约每 10 分钟）复制高负载专家，并在节点内重排专家以均衡负载而不增加跨节点通信；同时用两个 micro-batch 交替执行计算与通信。</li>
+<li><strong>Decode</strong>：40 节点 320 GPU，Attention 用 TP4 + SP + DP80，MoE 用 EP320，每卡只放一个专家，另有 64 张卡承载冗余专家与共享专家。</li>
+</ul>
+<hr>
+<h2 id="6_1">6. 总结：难点与解法对照表<a class="headerlink" href="#6_1" title="Anchor link to this section for reference">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>难点</th>
+<th>第一性原理根源</th>
+<th>早期方案</th>
+<th>DeepSeek-V3 方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>路由不可导、梯度稀疏</td>
+<td>Top-K 是阶跃函数</td>
+<td>Noisy gating；门控值相乘保留梯度通道</td>
+<td>Sigmoid 亲和度 + 选中后归一化；Router 梯度只来自 LM 损失</td>
+</tr>
+<tr>
+<td>路由坍塌 / 负载失衡</td>
+<td>rich-get-richer 正反馈</td>
+<td>辅助损失（与 LM 梯度冲突）</td>
+<td><strong>无辅助损失偏置控制</strong>（负反馈、无梯度）+ 极小序列级损失</td>
+</tr>
+<tr>
+<td>均衡与专精的矛盾</td>
+<td>均衡范围过小会抹平专精</td>
+<td>序列级/局部均衡</td>
+<td><strong>batch 级均衡</strong> + 推理冗余专家</td>
+</tr>
+<tr>
+<td>Token dropping</td>
+<td>固定容量 + 不均衡</td>
+<td>Capacity factor；dropless 算子</td>
+<td>均衡足够好，<strong>训推都不丢 token</strong></td>
+</tr>
+<tr>
+<td>知识混杂与冗余</td>
+<td>粗粒度专家、通用知识重复学习</td>
+<td>—</td>
+<td>细粒度（256 专家、Top-8）+ 共享专家</td>
+</tr>
+<tr>
+<td>All-to-All 通信</td>
+<td>计算/通信比 <span class="arithmatex">\(\propto d_e\)</span>，细粒度更差；IB 慢</td>
+<td>Top-1/Top-2 限制通信；设备受限路由</td>
+<td><strong>节点受限路由（≤4 节点）+ DualPipe 重叠 + IB/NVLink 两级 kernel（20 SM）+ FP8 dispatch</strong></td>
+</tr>
+<tr>
+<td>数值不稳定</td>
+<td>Softmax 指数放大；FP8 动态范围小</td>
+<td>Router FP32；z-loss</td>
+<td>Router 高精度；<strong>细粒度量化 + FP32 提升累加 + 全 E4M3</strong></td>
+</tr>
+<tr>
+<td>显存与效率</td>
+<td>总参数巨大；单专家 batch 小</td>
+<td>TP + EP</td>
+<td>无 TP；重计算、EMA 下放 CPU、参数共享；大 batch 保证 GEMM 效率</td>
+</tr>
+</tbody>
+</table>
+<p>回到开头那句话：<strong>MoE 的本质是参数量与计算量解耦</strong>。DeepSeek-V3 的所有设计，都可以看作在追求“解耦得更彻底”的同时，把解耦带来的代价（路由决策的质量损失、负载不均、通信、精度）逐一压到接近零：</p>
+<ul>
+<li>用<strong>控制器替代损失函数</strong>做均衡，让路由只为质量服务；</li>
+<li>用<strong>更细的专家</strong>换更高的专精度，再用<strong>节点受限路由 + DualPipe + 定制通信</strong>把细粒度带来的通信代价藏起来；</li>
+<li>用<strong>细粒度 FP8</strong>把计算与通信成本再砍一半，同时用高精度 Router 和 FP32 累加守住稳定性。</li>
+</ul>
+<p>最终得到的是：一个 671B 的模型，以约 37B Dense 的单 token 计算量、278.8 万 H800 GPU 小时完成训练，且全程无回滚。</p>
+<hr>
+<h2 id="_1">参考文献<a class="headerlink" href="#_1" title="Anchor link to this section for reference">¶</a></h2>
+<ol>
+<li>Shazeer et al. <em>Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer.</em> 2017.</li>
+<li>Lepikhin et al. <em>GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding.</em> 2020.</li>
+<li>Fedus et al. <em>Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity.</em> 2021.</li>
+<li>Zoph et al. <em>ST-MoE: Designing Stable and Transferable Sparse Expert Models.</em> 2022.</li>
+<li>Zhou et al. <em>Mixture-of-Experts with Expert Choice Routing.</em> 2022.</li>
+<li>Gale et al. <em>MegaBlocks: Efficient Sparse Training with Mixture-of-Experts.</em> 2022.</li>
+<li>Geva et al. <em>Transformer Feed-Forward Layers Are Key-Value Memories.</em> 2021.</li>
+<li>Dai et al. <em>DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models.</em> 2024.</li>
+<li>DeepSeek-AI. <em>DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model.</em> 2024.</li>
+<li>Wang et al. <em>Auxiliary-Loss-Free Load Balancing Strategy for Mixture-of-Experts.</em> 2024.</li>
+<li>DeepSeek-AI. <em>DeepSeek-V3 Technical Report.</em> 2024.</li>
+<li>Qi et al. <em>Zero Bubble Pipeline Parallelism.</em> 2023.</li>
+</ol>
+
+
+
+
+
+
+
+  
+    
+  
+  
+    
+  
+
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="最后更新">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年11月26日 13:37:08 UTC">2026年11月26日</span>
+  </span>
+
+    
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="创建日期">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14.47 15.08 11 13V7h1.5v5.25l3.08 1.83c-.41.28-.79.62-1.11 1m-1.39 4.84c-.36.05-.71.08-1.08.08-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8c0 .37-.03.72-.08 1.08.69.1 1.33.32 1.92.64.1-.56.16-1.13.16-1.72 0-5.5-4.5-10-10-10S2 6.5 2 12s4.47 10 10 10c.59 0 1.16-.06 1.72-.16-.32-.59-.54-1.23-.64-1.92M18 15v3h-3v2h3v3h2v-3h3v-2h-3v-3z"></path></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年11月26日 13:37:08 UTC">2026年11月26日</span>
+  </span>
+
+    
+    
+    
+  </aside>
+
+
+  
+
+
+  
+
+
+
+      
+    </article>
+  </div>
+
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © JintaoXu
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tracking", "navigation.instant", "navigation.tabs", "navigation.indexes", "navigation.top", "content.action.edit", "content.action.view", "content.code.copy", "search.suggest", "search.highlight", "search.share", "toc.follow"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../js/extra.js"></script>
+      
+        <script src="../../js/tablesort.js"></script>
+      
+        <script src="../../js/mathjax.js"></script>
+      
+        <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+        <script src="https://unpkg.com/tablesort@5.3.0/dist/tablesort.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>
