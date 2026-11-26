@@ -19,6 +19,7 @@ Stanford 的语言模型课程，涵盖数据处理、分词、模型构建、�
 
 ### Lecture
 
+- [FlashAttention](lecture/flashattention.md)：MHA、online softmax、forward/backward 与 Triton implementation。
 - [Parallelism](lecture/parallelism.md)：数据并行、模型并行、序列并行与专家并行。
 
 ### Lab

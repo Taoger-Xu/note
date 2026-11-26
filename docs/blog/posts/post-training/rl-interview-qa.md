@@ -33,7 +33,30 @@ tags:
 
 ### Q1：为什么要用 Actor-Critic 而不是纯 Critic？
 
-<!-- 回答 -->
+**纯 Critic 指什么**
+
+纯 Critic 就是 value-based 方法（Q-learning / DQN / SARSA）。它只学 $Q(s,a)$，策略不单独建模，而是从 Q 里取：$\pi(s)=\arg\max_a Q(s,a)$（训练时再加 ε-greedy）。Actor-Critic 则把策略 $\pi_\theta(a|s)$ 单独参数化，用 policy gradient 直接优化，Critic 只负责估计 $V$ / $Q$ / $A$，给 Actor 提供更好的梯度信号。
+
+所以这个问题实际在问：**为什么要把策略单独参数化？光靠价值函数加 argmax 有什么不够？**
+
+**纯 Critic 的问题**
+
+1. **动作空间大或连续时，argmax 算不了**：连续动作下每一步都要解 $\max_a Q(s,a)$，代价太高。DDPG / SAC 加 Actor，本质就是学一个网络来近似这个 argmax。放到 LLM 上，单步动作是从约 15 万的词表里选一个 token，sequence 级的动作空间是 $|V|^T$，基本没法做 argmax 或可靠的探索。
+2. **策略是确定性的，探索也很粗糙**：argmax 只能给出确定性策略，表达不了随机策略，而部分可观测环境、博弈（石头剪刀布）这类问题的最优策略本身就是随机的。探索只能靠 ε-greedy 这种外挂的启发式；Actor 输出的是分布，可以直接采样，探索是自带的，还能用 entropy 正则来控制。
+3. **策略会突变，训练不稳定**：Q 值只要有一点点变化，argmax 选出的动作就可能整个换掉，策略的变化是不连续的。policy gradient 对 θ 的更新是平滑的，还能加 trust region / KL 约束（TRPO / PPO）控制每一步策略变多少。另外，value-based 方法本身就有 **deadly triad**（函数近似 + bootstrapping + off-policy 三者同时出现时容易发散），以及 max 操作带来的 **Q 值高估**。
+4. **优化目标是间接的**：纯 Critic 最小化的是 Bellman error，只是间接地让策略变好，Bellman error 小不一定代表回报高。policy gradient 直接对 $J(\theta)=\mathbb{E}_{\pi_\theta}[R]$ 求梯度，优化的就是我们真正关心的东西。
+5. **LLM 场景特有的原因**：预训练加 SFT 之后的模型本身就是一个很好的 Actor，用它初始化策略，能把大量先验知识直接带进 RL；纯 Critic 得从零学出一个 Q 函数再推出策略，等于把这些先验扔了。另外 reward 通常很稀疏（整条回答结束才有一个分数），序列又长，靠 TD bootstrapping 把信号一步步传回前面的 token 很慢，也不准。
+
+**那为什么不用纯 Actor（REINFORCE）**
+
+- REINFORCE 用 Monte Carlo 回报 $G_t$ 当梯度权重，**方差非常大**，样本效率低。
+- Critic 的作用是**降方差**：用 $V(s)$ 当 baseline 得到 advantage $A=Q-V$，期望不变（无偏），方差变小；还可以用 TD / GAE 做逐步的 credit assignment，用 GAE 里的 λ 在 bias 和 variance 之间调节。
+
+> Actor 负责“怎么表示和直接优化策略”，Critic 负责“给出低方差的梯度信号”。
+
+**30 秒面试版**
+
+纯 Critic 靠 argmax Q 隐式得到策略。在连续或超大动作空间（比如 LLM 的词表和序列空间）里 argmax 算不了；它只能给出确定性策略，探索靠 ε-greedy；Q 一点小误差就会让策略突变，再加上 deadly triad 和高估，训练不稳定；而且它优化的是 Bellman error，不是回报本身。Actor-Critic 直接参数化策略，用 policy gradient 优化回报，能用预训练模型初始化，更新平滑，还能加 trust region。Critic 则提供 baseline 和 advantage，解决纯 policy gradient 方差大的问题。
 
 ### Q2：KL 散度和交叉熵、MLE 的关系？
 

@@ -167,6 +167,7 @@ nav:
           - course/cs336/index.md
           - Lecture:
               - Parallelism: course/cs336/lecture/parallelism.md
+              - FlashAttention: course/cs336/lecture/flashattention.md
           - Lab:
               - Parallelism: course/cs336/lab/parallelism.md
       - CS285:
