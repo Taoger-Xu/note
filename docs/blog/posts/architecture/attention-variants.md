@@ -268,61 +268,80 @@ $$
 
 ## 5. DSA：从“缓存多大”到“每步看多少”
 
-### 5.1 动机
+### 5.1 动机：剩下的瓶颈是 $T$
 
-MLA 已经把公式里的 $2n_{kv}d_h$ 压到 576，剩下的大头是 $T$：
+MLA 已经把公式里的 $2n_{kv}d_h$ 压到 576，剩下的只有长度 $T$：
 
 - decode 每步仍要读**全部** $T$ 个历史潜变量，单步成本 $O(T)$；
 - prefill 的注意力计算仍是 $O(T^2)$；
-- 而实际注意力分布高度稀疏，大部分 token 的权重接近 0。
+- 而实际注意力高度稀疏，绝大多数 token 的权重接近 0。
 
-所以下一步：**缓存照样全存，但每个 query 只读、只算最相关的 $k$ 个 token**。DSA 不减缓存容量，减的是读取量和计算量。
+思路：**缓存照样全存，但每个 query 只读、只算最相关的 $k$ 个 token**。DSA 不减缓存容量，减的是读取量和计算量。
 
-### 5.2 结构（DeepSeek-V3.2-Exp）
+### 5.2 关键矛盾：怎么知道该看哪 $k$ 个
 
-两部分：**Lightning Indexer + 细粒度 token 选择**。
+最准的打分是主注意力分数本身，但算它就要读全部 $T$ 个 KV，正是要省掉的开销。所以需要一个**便宜的代理打分器**：
 
-```mermaid
-flowchart LR
-    H["当前 token h_t"] --> IDX["Lightning Indexer<br/>少量头, FP8, ReLU"]
-    C["历史 index key k^I_s"] --> IDX
-    IDX --> S["index score I_t,s"]
-    S --> TOP["Top-k (k=2048)"]
-    TOP --> ATT["MLA 主注意力<br/>只在选中的 k 个潜变量上算"]
-    LAT["历史潜变量 c_s"] --> ATT
-```
+- 足够轻：可以对全部 $T$ 个 token 打分；
+- 足够准：选出的 top-k 与主注意力真正关注的 token 一致。
 
-**Indexer**：
+这就是 **Lightning Indexer**。DSA = Indexer 打分 + Top-K 选择 + 在选中 token 上做 MLA。
+
+### 5.3 结构
+
+![DSA：Lightning Indexer + Top-K selector](assets/attention-variants/dsa.jpg){ loading=lazy }
+
+图左是 4.4 节的 MLA（解耦 RoPE），唯一变化是 K/V 到注意力之间多了一个 **Top-K selector**；图右是 Indexer。
+
+**Indexer 的三个输入**（对应图右）：
+
+| 组件 | 来源 | 说明 |
+|---|---|---|
+| index query $q_j^t$ | $q_t = x_tW_{\downarrow}^{Q}$，再经 $W_b^Q$ 上投影成 $H^I$ 个头 | 复用 MLA 的 Query 潜变量，几乎零额外成本 |
+| index key $k^s$ | $x_s W^K$，单头 | 所有 index 头共享（MQA 式），每 token 只多缓存一个小向量 |
+| 头权重 $w_j^t$ | 由 $x_t$ 投影得到 | 每个 index 头的重要性，随 query token 变化 |
+
+**打分**：
 
 $$
-I_{t,s} = \sum_{j=1}^{H^I} w_{t,j}^I \cdot \text{ReLU}\!\left(q_{t,j}^I \cdot k_s^I\right)
+I_{t,s} = \sum_{j=1}^{H^I} w_j^t \cdot \text{ReLU}\!\left(q_j^t \cdot k^s\right)
 $$
 
-- 头数少、维度小、可用 FP8，用 ReLU 而不用 Softmax，追求吞吐；
-- $k_s^I$ 在 index 头之间共享，需要额外缓存（很小）；
-- 复杂度仍是 $O(T^2)$，但常数远小于主注意力。
+- 头数少、维度小、可跑 FP8；
+- 用 ReLU 不用 Softmax：只需要排序，不需要归一化的概率，省掉对全序列的规约；
+- 对每个历史 $s$ 得到一个分数，即图右上角的柱状图。
 
 **选择 + 主注意力**：
 
 $$
-u_t = \text{Attn}\!\left(h_t,\ \{c_s \mid I_{t,s}\in\text{Top-}k(I_{t,:})\}\right)
+S_t = \text{Top-}k\left(I_{t,:}\right),\qquad
+u_t = \text{Attn}\!\left(h_t,\ \{c_s \mid s \in S_t\}\right)
 $$
 
-- 主注意力复杂度 $O(T^2)\to O(Tk)$；
-- 基于 MLA 的 **MQA 模式**实现：所有 query 头共享同一组被选中的潜变量，一次 gather 服务全部头，kernel 才高效。
+- $k = 2048$，主注意力复杂度 $O(T^2)\to O(Tk)$；
+- **$S_t$ 对所有 query 头共享**：每个 token 只 gather 一次潜变量，服务全部 128 个头。这要求所有头共用同一份 KV，正好对应 4.2 节的结论：吸收后的 MLA 就是 MQA。因此 DSA 基于 MLA 的 MQA 模式实现。
 
-### 5.3 训练：如何让 Indexer 选对
+### 5.4 训练：先学会“看哪里”，再适应稀疏
 
 从 DeepSeek-V3.1-Terminus（128K）继续训练，分两阶段：
 
 | 阶段 | 训练对象 | 目标 | 规模 |
 |---|---|---|---|
-| Dense warm-up | 冻结主模型，只训 indexer | indexer 分布对齐主注意力分布：$\sum_t D_{KL}(p_{t,:}\,\Vert\,\text{Softmax}(I_{t,:}))$，$p$ 为主注意力各头求和再 L1 归一化 | 1000 步，约 2.1B token |
-| Sparse training | 引入 top-k 选择，训练全部参数 | 主模型用 LM loss；indexer 只在选中集合上算 KL，且其输入从计算图中 detach，两者梯度分开 | 15000 步，约 944B token |
+| Dense warm-up | 冻结主模型，只训 indexer | indexer 分布对齐主注意力：$\sum_t D_{KL}\big(p_{t,:}\,\Vert\,\text{Softmax}(I_{t,:})\big)$，$p$ 为主注意力各头求和后 L1 归一化 | 1000 步，约 2.1B token |
+| Sparse training | 引入 top-k，训练全部参数 | 主模型用 LM loss；indexer 只在 $S_t$ 上算 KL，输入从计算图 detach，两者梯度分开 | 15000 步，约 944B token |
 
-思路很直接：**先让 indexer 学会模仿稠密注意力会看哪里（蒸馏），再让主模型适应稀疏输入。**
+本质是**蒸馏**：主注意力当老师告诉 indexer 该看哪里，再让主模型适应只看 $k$ 个 token。
 
-效果：基准与 V3.1-Terminus 基本持平，长上下文下 prefill/decode 成本显著下降。
+### 5.5 小结
+
+| | MLA | MLA + DSA |
+|---|---|---|
+| 每 token 缓存 | $d_c + d_r$ | $d_c + d_r$ + 一个 index key |
+| decode 每步读取 | $T$ 个潜变量 | $T$ 个 index key + $k$ 个潜变量 |
+| 主注意力计算 | $O(T^2)$ | $O(Tk)$ |
+| 额外开销 | — | indexer 仍为 $O(T^2)$，但常数很小 |
+
+效果：基准与 V3.1-Terminus 基本持平，长上下文下 prefill / decode 成本显著下降。
 
 ---
 
