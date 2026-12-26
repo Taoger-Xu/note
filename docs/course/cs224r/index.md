@@ -16,6 +16,32 @@ comments: false
 
 点击图片查看矢量图。上半部分按学习对象区分方法，下半部分按训练约束选择工具。两者可以组合，例如 SAC 同时属于 Actor-Critic 和 Off-Policy RL。
 
+## 四种方法如何改进 Policy？
+
+| 流派 | 核心思想 | 代表算法 |
+| --- | --- | --- |
+| Value-Based | 学习动作的价值，再选择动作 | Q-Learning、DQN |
+| Policy-Based | 直接优化 Policy 的参数 | REINFORCE |
+| Actor-Critic | 利用 Value 指导 Policy 更新 | A2C、PPO、SAC |
+| Model-Based | 学习环境动力学，预测未来并进行规划 | MBPO、Dreamer |
+
+Actor-Critic 结合了 Value-Based 和 Policy-Based 的思想。Model-Based 也可以与上述方法组合，例如 MBPO 用模型生成的短轨迹补充 SAC 的训练数据。
+
+## 遇到具体问题时，如何选择方法？
+
+| 遇到的问题 | 引出的方向 | 解决方法 |
+| --- | --- | --- |
+| 如何利用专家经验？ | Imitation Learning | BC、DAgger |
+| 如何降低梯度方差？ | Actor-Critic | Baseline、GAE |
+| 如何限制策略更新幅度？ | Trust Region | TRPO、PPO |
+| 如何复用历史数据？ | Off-Policy RL | Replay Buffer、SAC |
+| 无法继续与环境交互？ | Offline RL | CQL、IQL |
+| Reward 难以设计？ | Reward Learning | Preference Learning、RLHF |
+| 环境交互成本过高？ | Model-Based RL | Model Rollout、Planning |
+| 如何泛化到不同任务？ | Multi-Task RL | Goal Conditioning |
+| 如何快速适应新任务？ | Meta-RL | Learning to Adapt |
+| 如何解决长程决策问题？ | Hierarchical RL | Subgoal、Options |
+
 ## Lecture
 
 | 笔记 | 核心问题 | 对应课堂日期 |
