@@ -170,6 +170,13 @@ nav:
               - FlashAttention: course/cs336/lecture/flashattention.md
           - Lab:
               - Parallelism: course/cs336/lab/parallelism.md
+      - CS224R:
+          - course/cs224r/index.md
+          - Lecture:
+              - MDP & Imitation Learning: course/cs224r/lecture/objective.md
+              - Policy, Value & Model: course/cs224r/lecture/methods.md
+              - Data & Reward: course/cs224r/lecture/data.md
+              - Generalization & Applications: course/cs224r/lecture/applications.md
       - CS285:
           - course/cs285/index.md
           - Lecture:

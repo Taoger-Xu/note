@@ -41,3 +41,19 @@
 .md-typeset table:not([class]) th { background-color: var(--home-blue); color: var(--home-ink); }
 .md-typeset table:not([class]) td { border-color: var(--home-line); }
 a:focus-visible { outline: 3px solid var(--md-accent-fg-color); outline-offset: 3px; }
+
+/* Match Material's desktop breakpoints so the mobile drawer stays available. */
+.md-header .reading-toggle { display: none; }
+.reading-toggle .reading-pane { fill: currentColor; opacity: .55; }
+.reading-toggle[aria-expanded="false"] .reading-pane { opacity: 0; }
+.reading-toggle:focus-visible { outline: 2px solid currentColor; }
+
+@media screen and (min-width: 60em) {
+  .md-header .reading-toggle--secondary { display: inline-flex; }
+  .md-sidebar--secondary.reading-collapsed { display: none; }
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-header .reading-toggle--primary { display: inline-flex; }
+  .md-sidebar--primary.reading-collapsed { display: none; }
+}
