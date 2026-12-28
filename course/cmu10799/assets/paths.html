@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flow Matching 轨迹对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b29;color:#e1edf8;font:14px/1.5 system-ui,sans-serif;padding:12px}
+header,label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button{font:inherit;background:#203950;border:1px solid #587692;color:inherit;border-radius:6px;padding:3px 9px;cursor:pointer}
+canvas{display:block;width:100%;height:330px}
+input{flex:1;min-width:40px;accent-color:#7edccc}
+output{font-variant-numeric:tabular-nums}
+footer{font-size:12px;color:#b7c9df;margin-top:6px}
+</style>
+<header><b></b><button type="button">换个起点</button></header>
+<canvas aria-label="横轴为生成时间，纵轴为样本位置。拖动时间查看所选样本在两条路径上的位置。"></canvas>
+<label>时间 t<input type="range" min="0" max="100" value="50"><output></output></label>
+<footer></footer>
+<script>
+const reflow=location.hash==='#reflow'
+const labels=reflow?['教师 ODE','新配对直线']:['随机配对直线','边缘 ODE']
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d')
+const slider=document.querySelector('input')
+document.querySelector('b').textContent=reflow?'重新配对前后':'训练与采样'
+const starts=[-1.8,-1.4,-1,-.7,-.45,-.24,-.08,.08,.24,.45,.7,1,1.4,1.8]
+const ends=[2.1,-1.8,2,-2.4,1.7,2.3,-1.6,1.85,-2.1,-2.3,2.45,-2,1.6,-1.9]
+const N=400
+function velocity(x,t){
+  const d=(1-t)**2+.09*t*t,m=Math.tanh(2*t*x/d)
+  return 2*m+(.09*t-(1-t))*(x-2*t*m)/d
+}
+// Midpoint integration of the exact marginal field, independent of the display slider.
+const paths=starts.map((z,j)=>{
+  const ode=[z]
+  for(let i=0;i<N;i++){
+    const t=i/N,x=ode[i]
+    ode.push(x+velocity(x+velocity(x,t)/(2*N),t+.5/N)/N)
+  }
+  const line=ode.map((_,i)=>z+(i/N)*((reflow?ode[N]:ends[j])-z))
+  return reflow?[ode,line]:[line,ode]
+})
+let selected=2
+const colors=['#ffc36d','#7edccc']
+function draw(){
+  const w=canvas.clientWidth,ratio=devicePixelRatio||1,k=Number(slider.value)*N/100
+  canvas.width=w*ratio
+  canvas.height=330*ratio
+  ctx.scale(ratio,ratio)
+  const X=i=>30+(w-44)*i/N
+  ctx.font='12px system-ui'
+  document.querySelector('output').textContent=(k/N).toFixed(2)
+  for(let panel=0;panel<2;panel++){
+    const Y=x=>panel*165+85-20*x
+    ctx.fillStyle=colors[panel]
+    const path=paths[selected][panel]
+    ctx.fillText(labels[panel],6,Y(3.55))
+    ctx.textAlign='right'
+    ctx.fillText('x = '+path[k].toFixed(2),w-6,Y(3.55))
+    for(const y of [-2,0,2]){
+      ctx.fillStyle='#b7c9df'
+      ctx.fillText(y,22,Y(y)+4)
+      ctx.fillStyle='#344a61'
+      ctx.fillRect(X(0),Y(y),w-44,1)
+    }
+    ctx.textAlign='center'
+    for(const t of [0,.5,1]) ctx.fillText(t,X(t*N),Y(-3.8))
+    ctx.textAlign='left'
+    for(const pair of [...paths,paths[selected]]){
+      const active=pair===paths[selected]
+      ctx.beginPath()
+      pair[panel].forEach((x,i)=>ctx.lineTo(X(i),Y(x)))
+      ctx.strokeStyle=active?colors[panel]:'#627d98'
+      ctx.lineWidth=active?2.5:1
+      ctx.stroke()
+    }
+    ctx.fillStyle='#ffffff88'
+    ctx.fillRect(X(k),Y(3),1,120)
+    ctx.beginPath()
+    ctx.arc(X(k),Y(path[k]),4,0,2*Math.PI)
+    ctx.fillStyle='#fff'
+    ctx.fill()
+  }
+  document.querySelector('footer').textContent='起点 '+starts[selected].toFixed(2)+' · '+(reflow?'两条路径共用教师终点 '+paths[selected][0][N].toFixed(2):'上图终点来自示例配对，下图终点由积分决定。')
+}
+document.querySelector('button').onclick=()=>{selected=(selected+5)%starts.length;draw()}
+slider.oninput=draw
+new ResizeObserver(draw).observe(canvas)
+draw()
+</script>
+</html>

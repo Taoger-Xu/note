@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaussian Fit / Mode Collapse</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#101b29;color:#dfebf5;font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,label,section{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{flex-wrap:wrap;font-size:13px;color:#7edccc}
+span{color:#ffc36d}
+canvas{width:100%;height:190px;display:block}
+label{margin:8px 0}
+input{min-width:40px;flex:1;accent-color:#7edccc}
+output{min-width:45px;text-align:right}
+button{font:inherit;color:#7edccc;background:#203950;border:1px solid #507680;border-radius:6px;padding:4px 9px;cursor:pointer}
+section{flex-wrap:wrap;margin-top:12px}
+[hidden]{display:none}
+</style>
+<header>━ Data Distribution <span></span></header>
+<canvas role="img" aria-label="Data Distribution 与 Model Distribution 的 Probability Density 对比"></canvas>
+<label><b></b><input type="range"><output></output></label>
+<label>σ<input type="range" min="0.25" max="3" value="1" step="0.001"><output></output></label>
+<section><strong aria-live="polite"></strong><button></button></section>
+<script>
+const collapse=location.hash==='#collapse'
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d')
+const [first,sigma]=document.querySelectorAll('input')
+const [val,sd]=document.querySelectorAll('output')
+document.querySelector('span').textContent=collapse?'┄ Generator':'┄ Gaussian Fit'
+document.querySelector('b').textContent=collapse?'Left Weight':'μ'
+Object.assign(first,{min:collapse?0:-3,max:collapse?1:3,step:.01,value:collapse?.5:1})
+sigma.parentElement.hidden=collapse
+const button=document.querySelector('button')
+button.textContent=collapse?'Collapse':'Fit Gaussian'
+function draw(){
+  const a=first.valueAsNumber,s=sigma.valueAsNumber
+  val.value=a.toFixed(2)
+  sd.value=s.toFixed(3)
+  const loss=Math.log(s*Math.sqrt(2*Math.PI))+(4.09+a*a)/(2*s*s)
+  document.querySelector('strong').textContent=collapse?
+    'Left '+Math.round(a*100)+'% · Right '+Math.round((1-a)*100)+'%':
+    'Expected NLL: '+loss.toFixed(3)
+  const w=canvas.clientWidth,r=devicePixelRatio||1
+  canvas.width=w*r
+  canvas.height=190*r
+  c.scale(r,r)
+  const X=x=>36+(x+5)*(w-50)/10
+  const top=collapse?1.4:Math.max(.8,.42/s)
+  const Y=y=>164-148*y/top
+  c.font='12px system-ui'
+  c.textAlign='center'
+  for(const x of [-4,-2,0,2,4]){
+    c.fillStyle='#b7c9df'
+    c.fillText(x,X(x),182)
+  }
+  for(const y of [0,top/2,top]){
+    c.fillStyle='#b7c9df'
+    c.fillText(y.toFixed(2),16,Y(y)+4)
+    c.fillStyle='#344a61'
+    c.fillRect(36,Y(y),w-50,1)
+  }
+  const gaussian=(x,m,d)=>Math.exp(-.5*((x-m)/d)**2)/(d*Math.sqrt(2*Math.PI))
+  const mixture=(x,p)=>p*gaussian(x,-2,.3)+(1-p)*gaussian(x,2,.3)
+  for(const model of [false,true]){
+    c.strokeStyle=model?'#ffc36d':'#7edccc'
+    c.setLineDash(model?[6,5]:[])
+    c.lineWidth=2.5
+    c.beginPath()
+    for(let i=0;i<=600;i++){
+      const x=i/60-5
+      const y=model?(collapse?mixture(x,a):gaussian(x,a,s)):mixture(x,.5)
+      c.lineTo(X(x),Y(y))
+    }
+    c.stroke()
+  }
+}
+button.onclick=()=>{
+  first.value=0
+  sigma.value=Math.sqrt(4.09)
+  draw()
+}
+document.oninput=draw
+new ResizeObserver(draw).observe(canvas)
+draw()
+</script>
+</html>

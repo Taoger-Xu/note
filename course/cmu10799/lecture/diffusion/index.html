@@ -1,0 +1,3948 @@
+<!DOCTYPE html><html lang="zh" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="JintaoXu'笔记本">
+      
+      
+        <meta name="author" content="Jintao Xu">
+      
+      
+        <link rel="canonical" href="https://taoger-xu.github.io/note/course/cmu10799/lecture/diffusion/">
+      
+      
+        <link rel="prev" href="../basics/">
+      
+      
+        <link rel="next" href="../score/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/avatar.jpg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>02A · DDPM - Jintaoxu's Note</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+  
+  
+  
+  
+  <style>:root{--md-annotation-icon:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M8.17%202.76A10.1%2010.1%200%200%201%2012%202c1.31%200%202.61.26%203.83.76%201.21.5%202.31%201.24%203.24%202.17s1.67%202.03%202.17%203.24c.5%201.22.76%202.52.76%203.83%200%202.65-1.05%205.2-2.93%207.07A9.97%209.97%200%200%201%2012%2022a10.1%2010.1%200%200%201-3.83-.76%2010%2010%200%200%201-3.24-2.17A9.97%209.97%200%200%201%202%2012c0-2.65%201.05-5.2%202.93-7.07.93-.93%202.03-1.67%203.24-2.17M12%2017l1.56-3.42L17%2012l-3.44-1.56L12%207l-1.57%203.44L7%2012l3.43%201.58z%22/%3E%3C/svg%3E');}</style>
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=LXGW+WenKai+Screen:300,300i,400,400i,700,700i%7CMonaspace+Krypton:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"LXGW WenKai Screen";--md-code-font:"Monaspace Krypton"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../css/extra.css">
+    
+      <link rel="stylesheet" href="../../../../css/theme.css">
+    
+      <link rel="stylesheet" href="../../../../css/home.css">
+    
+      <link rel="stylesheet" href="../../../../css/topics.css">
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.1.0/style.css">
+    
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Serif+SC:300,300i,400,400i,700,700i&amp;display=fallback">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","UA-XXXXXXXX-X"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","UA-XXXXXXXX-X",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=UA-XXXXXXXX-X",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
+  
+
+    
+    
+  <link href="../../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#02a-denoising-diffusion-probabilistic-models" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../../.." title="Jintaoxu's Note" class="md-header__button md-logo" aria-label="Jintaoxu's Note" data-md-component="logo">
+      
+  <img src="../../../../assets/avatar.jpg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Jintaoxu's Note
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              02A · DDPM
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard="" data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"></path></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Taoger-Xu/note" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M202.1 328.7c0 20.9-10.9 55.1-36.7 55.1s-36.7-34.2-36.7-55.1 10.9-55.1 36.7-55.1 36.7 34.2 36.7 55.1M496 278.2c0 31.9-3.2 65.7-17.5 95-37.9 76.6-142.1 74.8-216.7 74.8-75.8 0-186.2 2.7-225.6-74.8-14.6-29-20.2-63.1-20.2-95 0-41.9 13.9-81.5 41.5-113.6-5.2-15.8-7.7-32.4-7.7-48.8 0-21.5 4.9-32.3 14.6-51.8 45.3 0 74.3 9 108.8 36 29-6.9 58.8-10 88.7-10 27 0 54.2 2.9 80.4 9.2 34-26.7 63-35.2 107.8-35.2 9.8 19.5 14.6 30.3 14.6 51.8 0 16.4-2.6 32.7-7.7 48.2 27.5 32.4 39 72.3 39 114.2m-64.3 50.5c0-43.9-26.7-82.6-73.5-82.6-18.9 0-37 3.4-56 6-14.9 2.3-29.8 3.2-45.1 3.2-15.2 0-30.1-.9-45.1-3.2-18.7-2.6-37-6-56-6-46.8 0-73.5 38.7-73.5 82.6 0 87.8 80.4 101.3 150.4 101.3h48.2c70.3 0 150.6-13.4 150.6-101.3m-82.6-55.1c-25.8 0-36.7 34.2-36.7 55.1s10.9 55.1 36.7 55.1 36.7-34.2 36.7-55.1-10.9-55.1-36.7-55.1"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    note
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../.." class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../blog/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Blog
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Course
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Jintaoxu's Note" class="md-nav__button md-logo" aria-label="Jintaoxu's Note" data-md-component="logo">
+      
+  <img src="../../../../assets/avatar.jpg" alt="logo">
+
+    </a>
+    Jintaoxu's Note
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Taoger-Xu/note" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M202.1 328.7c0 20.9-10.9 55.1-36.7 55.1s-36.7-34.2-36.7-55.1 10.9-55.1 36.7-55.1 36.7 34.2 36.7 55.1M496 278.2c0 31.9-3.2 65.7-17.5 95-37.9 76.6-142.1 74.8-216.7 74.8-75.8 0-186.2 2.7-225.6-74.8-14.6-29-20.2-63.1-20.2-95 0-41.9 13.9-81.5 41.5-113.6-5.2-15.8-7.7-32.4-7.7-48.8 0-21.5 4.9-32.3 14.6-51.8 45.3 0 74.3 9 108.8 36 29-6.9 58.8-10 88.7-10 27 0 54.2 2.9 80.4 9.2 34-26.7 63-35.2 107.8-35.2 9.8 19.5 14.6 30.3 14.6 51.8 0 16.4-2.6 32.7-7.7 48.2 27.5 32.4 39 72.3 39 114.2m-64.3 50.5c0-43.9-26.7-82.6-73.5-82.6-18.9 0-37 3.4-56 6-14.9 2.3-29.8 3.2-45.1 3.2-15.2 0-30.1-.9-45.1-3.2-18.7-2.6-37-6-56-6-46.8 0-73.5 38.7-73.5 82.6 0 87.8 80.4 101.3 150.4 101.3h48.2c70.3 0 150.6-13.4 150.6-101.3m-82.6-55.1c-25.8 0-36.7 34.2-36.7 55.1s10.9 55.1 36.7 55.1 36.7-34.2 36.7-55.1-10.9-55.1-36.7-55.1"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    note
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../../blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Blog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    归档
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    归档
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/archive/2026/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分类
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    分类
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分布式训练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%90%8E%E8%AE%AD%E7%BB%83/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    后训练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%A4%9A%E6%A8%A1%E6%80%81/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    多模态
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    强化学习
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E6%8E%A8%E7%90%86%E7%B3%BB%E7%BB%9F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    推理系统
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    模型架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E8%AE%AD%E7%BB%83%E7%B3%BB%E7%BB%9F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    训练系统
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E9%AB%98%E6%95%88%E6%B3%A8%E6%84%8F%E5%8A%9B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    高效注意力
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Course
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Course
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cs336/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS336
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS336
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_2" id="__nav_3_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs336/lecture/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs336/lecture/flashattention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FlashAttention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_3" id="__nav_3_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lab
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lab
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs336/lab/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cs224r/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS224R
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS224R
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_3_2" id="__nav_3_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs224r/lecture/objective/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MDP &amp; Imitation Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs224r/lecture/methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policy, Value &amp; Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs224r/lecture/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data &amp; Reward
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs224r/lecture/applications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generalization &amp; Applications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cs285/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS285
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS285
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_4_2" id="__nav_3_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/imitation-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Imitation Learning &amp; Flow Policies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/policy-gradients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policy Gradients &amp; Actor-Critic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/value-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Value-Based RL &amp; Q-Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/vi-and-llm-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Control as Inference &amp; LLM RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/model-based-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model-Based RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/offline-rl-exploration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offline RL &amp; Exploration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4_3">
+        
+          
+          <label class="md-nav__link" for="__nav_3_4_3" id="__nav_3_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lab
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lab
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lab/hw1-imitation-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW1 · Imitation Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lab/hw2-policy-gradients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW2 · Policy Gradients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lab/hw3-dqn-sac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW3 · Q-Learning &amp; Actor-Critic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lab/hw4-llm-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW4 · LLM RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lab/hw5-offline-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW5 · Offline RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMU 10-799
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CMU 10-799
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5_2" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_3_5_2" id="__nav_3_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_5_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative Modeling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DDPM
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DDPM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#forward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Forward Process：如何构造训练数据？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Forward Process：如何构造训练数据？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-x_t-1-x_t" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 如何从 \(x_{t-1}\) 得到 \(x_t\)？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-x_0-x_t" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 如何从 \(x_0\) 直接得到 \(x_t\)？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-standard-gaussian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 为什么生成时可以从 Standard Gaussian 开始？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#noise-prediction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Training：为什么可以通过预测 Noise 学习 Reverse Process？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Training：为什么可以通过预测 Noise 学习 Reverse Process？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-reverse-transition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Reverse Transition：模型需要学习什么？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-gaussian-posterior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Gaussian Posterior：如何获得训练目标？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-noise-prediction-epsilon-target" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Noise Prediction：为什么可以用 \(\epsilon\) 作为 Target？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-simple-objective" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 Simple Objective：如何训练网络？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-sampling-gaussian-noise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Sampling：如何从 Gaussian Noise 生成新样本？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Sampling：如何从 Gaussian Noise 生成新样本？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-ancestral-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Ancestral Sampling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-noise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 为什么预测 Noise 后还需要采样？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ddpm-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. DDPM Overview：如何理解 Training 与 Sampling 的区别？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. DDPM Overview：如何理解 Training 与 Sampling 的区别？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-forward-process-x_t" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Forward Process：为什么训练时可以直接得到 \(x_t\)？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-reverse-process-noise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Reverse Process：如何利用预测的 Noise 生成图片？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#derivation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        补充推导：从 ELBO 到 Noise Prediction
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="补充推导：从 ELBO 到 Noise Prediction">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-ddpm-vae-elbo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. DDPM 如何使用 VAE 的 ELBO？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#posterior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. 如何计算 Gaussian Posterior？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#weighting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. 为什么 Simple Objective 与 Negative ELBO 有区别？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ddpm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        实现参考：DDPM 如何训练和采样？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="实现参考：DDPM 如何训练和采样？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#u-net-prediction-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        U-Net 与 Prediction Targets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pytorch-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PyTorch · Training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pytorch-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PyTorch · Sampling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lecture-2-slides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lecture 2 · Slides
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Score Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling &amp; Acceleration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guidance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controllable Generation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../discrete/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Discrete Generation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu-agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMU Agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cs329z/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS329Z
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS329Z
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs329z/lecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lectures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#forward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Forward Process：如何构造训练数据？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Forward Process：如何构造训练数据？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-x_t-1-x_t" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 如何从 \(x_{t-1}\) 得到 \(x_t\)？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-x_0-x_t" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 如何从 \(x_0\) 直接得到 \(x_t\)？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13-standard-gaussian" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.3 为什么生成时可以从 Standard Gaussian 开始？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#noise-prediction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Training：为什么可以通过预测 Noise 学习 Reverse Process？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Training：为什么可以通过预测 Noise 学习 Reverse Process？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21-reverse-transition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 Reverse Transition：模型需要学习什么？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-gaussian-posterior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 Gaussian Posterior：如何获得训练目标？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-noise-prediction-epsilon-target" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Noise Prediction：为什么可以用 \(\epsilon\) 作为 Target？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-simple-objective" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 Simple Objective：如何训练网络？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-sampling-gaussian-noise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Sampling：如何从 Gaussian Noise 生成新样本？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Sampling：如何从 Gaussian Noise 生成新样本？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-ancestral-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Ancestral Sampling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-noise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 为什么预测 Noise 后还需要采样？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ddpm-overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. DDPM Overview：如何理解 Training 与 Sampling 的区别？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. DDPM Overview：如何理解 Training 与 Sampling 的区别？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-forward-process-x_t" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Forward Process：为什么训练时可以直接得到 \(x_t\)？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-reverse-process-noise" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Reverse Process：如何利用预测的 Noise 生成图片？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#derivation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        补充推导：从 ELBO 到 Noise Prediction
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="补充推导：从 ELBO 到 Noise Prediction">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-ddpm-vae-elbo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. DDPM 如何使用 VAE 的 ELBO？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#posterior" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. 如何计算 Gaussian Posterior？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#weighting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. 为什么 Simple Objective 与 Negative ELBO 有区别？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ddpm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        实现参考：DDPM 如何训练和采样？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="实现参考：DDPM 如何训练和采样？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#u-net-prediction-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        U-Net 与 Prediction Targets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pytorch-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PyTorch · Training
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pytorch-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PyTorch · Sampling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lecture-2-slides" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lecture 2 · Slides
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/Taoger-Xu/note/edit/master/docs/course/cmu10799/lecture/diffusion.md" title="编辑此页" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"></path></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/Taoger-Xu/note/raw/master/docs/course/cmu10799/lecture/diffusion.md" title="查看本页的源代码" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"></path></svg>
+    </a>
+  
+
+
+<h1 id="02a-denoising-diffusion-probabilistic-models">02A · Denoising Diffusion Probabilistic Models<a class="headerlink" href="#02a-denoising-diffusion-probabilistic-models" title="Anchor link to this section for reference">¶</a></h1>
+<p><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf">CMU 10-799 · Lecture 2 原课件</a> · <a href="https://kellyyutonghe.github.io/10799S26/schedule/">课程录像与阅读材料</a></p>
+<p><a href="../basics/">上一讲</a>介绍了 Generative Modeling 的基本目标。给定来自未知分布 <span class="arithmatex">\(p_{\mathrm{data}}\)</span> 的样本，我们希望学习一个模型分布 <span class="arithmatex">\(p_\theta\)</span>，使得</p>
+<div class="arithmatex">\[
+p_\theta(x)\approx p_{\mathrm{data}}(x).
+\]</div>
+<p>我们很容易从 Standard Gaussian 中采样。<strong>如何将这些随机样本逐步转换为服从目标分布的新样本？</strong></p>
+<p>Denoising Diffusion Probabilistic Models（DDPM）将这一问题分为两个过程。</p>
+<ul>
+<li><strong>Forward Process</strong>：从真实样本 <span class="arithmatex">\(x_0\)</span> 出发，逐步加入 Gaussian Noise，使 <span class="arithmatex">\(x_T\)</span> 的分布接近 <span class="arithmatex">\(\mathcal N(0,I)\)</span>。</li>
+<li><strong>Reverse Process</strong>：从 <span class="arithmatex">\(\mathcal N(0,I)\)</span> 中采样，利用训练好的模型逐步生成 <span class="arithmatex">\(x_{T-1},\ldots,x_0\)</span>。</li>
+</ul>
+<pre class="mermaid"><code>flowchart LR
+    A[Data x₀] --&gt;|Forward| B[x₁]
+    B --&gt;|Forward| C[xₜ]
+    C --&gt;|Forward| D[Noise xT]
+    D --&gt;|Reverse| C
+    C --&gt;|Reverse| B
+    B --&gt;|Reverse| A
+    style A fill:#246347,color:#fff
+    style D fill:#285477,color:#fff</code></pre>
+<p>Forward Process 由我们预先指定。<strong>DDPM 需要学习的是 Reverse Process。</strong> 为了说明如何训练这个模型，首先需要知道任意时刻的 <span class="arithmatex">\(x_t\)</span> 是怎样得到的。</p>
+<h2 id="forward">1. Forward Process：如何构造训练数据？<a class="headerlink" href="#forward" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="11-x_t-1-x_t">1.1 如何从 <span class="arithmatex">\(x_{t-1}\)</span> 得到 <span class="arithmatex">\(x_t\)</span>？<a class="headerlink" href="#11-x_t-1-x_t" title="Anchor link to this section for reference">¶</a></h3>
+<p>给定真实样本 <span class="arithmatex">\(x_0\sim p_{\mathrm{data}}\)</span>，我们预先指定一组 Noise Schedule <span class="arithmatex">\(\beta_1,\ldots,\beta_T\)</span>，其中 <span class="arithmatex">\(0 &lt; \beta_t &lt; 1\)</span>。在第 <span class="arithmatex">\(t\)</span> 步，独立采样 <span class="arithmatex">\(\epsilon_t\sim\mathcal N(0,I)\)</span>，并令</p>
+<div class="arithmatex">\[
+x_t=\sqrt{1-\beta_t}\,x_{t-1}+\sqrt{\beta_t}\,\epsilon_t.
+\]</div>
+<p>第一项保留上一步的部分信号，第二项加入新的 Noise。由于 <span class="arithmatex">\(\epsilon_t\)</span> 的 Covariance 为 <span class="arithmatex">\(I\)</span>，新加入的 Noise 的 Covariance 为 <span class="arithmatex">\(\beta_t I\)</span>。</p>
+<p>因此，给定 <span class="arithmatex">\(x_{t-1}\)</span>，<span class="arithmatex">\(x_t\)</span> 服从以下 Gaussian Distribution：</p>
+<div class="arithmatex">\[
+q(x_t\mid x_{t-1})
+=\mathcal N\left(x_t;\sqrt{1-\beta_t}\,x_{t-1},\beta_t I\right).
+\]</div>
+<p>如果训练时需要 <span class="arithmatex">\(x_t\)</span>，是否必须从 <span class="arithmatex">\(x_0\)</span> 开始连续执行 <span class="arithmatex">\(t\)</span> 次？</p>
+<h3 id="12-x_0-x_t">1.2 如何从 <span class="arithmatex">\(x_0\)</span> 直接得到 <span class="arithmatex">\(x_t\)</span>？<a class="headerlink" href="#12-x_0-x_t" title="Anchor link to this section for reference">¶</a></h3>
+<p>为了简化表示，定义</p>
+<div class="arithmatex">\[
+\alpha_t=1-\beta_t,\qquad
+\bar\alpha_t=\prod_{s=1}^{t}\alpha_s,\qquad \bar\alpha_0=1.
+\]</div>
+<p>将前两步展开：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+x_1&amp;=\sqrt{\alpha_1}x_0+\sqrt{\beta_1}\epsilon_1,\\
+x_2&amp;=\sqrt{\alpha_2}x_1+\sqrt{\beta_2}\epsilon_2\\
+&amp;=\sqrt{\alpha_2\alpha_1}x_0+
+\sqrt{\alpha_2\beta_1}\epsilon_1+\sqrt{\beta_2}\epsilon_2.
+\end{aligned}
+\]</div>
+<p>由于 <span class="arithmatex">\(\epsilon_1\)</span> 和 <span class="arithmatex">\(\epsilon_2\)</span> 相互独立，后两项之和仍服从 Gaussian Distribution。每一维的 Variance 为</p>
+<div class="arithmatex">\[
+\alpha_2\beta_1+\beta_2=1-\alpha_2\alpha_1.
+\]</div>
+<p>将上述结果推广到第 <span class="arithmatex">\(t\)</span> 步，可以得到</p>
+<div class="arithmatex">\[
+q(x_t\mid x_0)=
+\mathcal N\left(x_t;\sqrt{\bar\alpha_t}x_0,(1-\bar\alpha_t)I\right).
+\]</div>
+<p>利用 Reparameterization Trick，只需采样一次 <span class="arithmatex">\(\epsilon\sim\mathcal N(0,I)\)</span>：</p>
+<div class="arithmatex">\[
+\boxed{x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\,\epsilon.}
+\]</div>
+<p>这里的 <span class="arithmatex">\(\epsilon\)</span> 表示前 <span class="arithmatex">\(t\)</span> 步合成并标准化后的 Noise，<span class="arithmatex">\(\epsilon_t\)</span> 只表示第 <span class="arithmatex">\(t\)</span> 步新加入的 Noise。训练时可以直接使用上式构造任意时刻的 <span class="arithmatex">\(x_t\)</span>。</p>
+<h3 id="13-standard-gaussian">1.3 为什么生成时可以从 Standard Gaussian 开始？<a class="headerlink" href="#13-standard-gaussian" title="Anchor link to this section for reference">¶</a></h3>
+<p>当 <span class="arithmatex">\(\bar\alpha_T\)</span> 足够接近 0 时，原始样本 <span class="arithmatex">\(x_0\)</span> 的系数趋近于 0，Noise 的系数趋近于 1。因此</p>
+<div class="arithmatex">\[
+q(x_T\mid x_0)\approx\mathcal N(0,I).
+\]</div>
+<p>这就确定了生成过程的起点。接下来的问题是，<strong>给定 <span class="arithmatex">\(x_t\)</span>，模型需要学习什么，才能生成 <span class="arithmatex">\(x_{t-1}\)</span>？</strong></p>
+<details class="note">
+<summary>补充实验 · Forward Process 如何改变 Data Distribution？</summary>
+<p>沿用<a href="../basics/#gaussian-fit">上一讲的 Gaussian Fit 实验</a>。两个 Gaussian 的 Mean 分别为 <span class="arithmatex">\(-2\)</span> 和 <span class="arithmatex">\(2\)</span>，Standard Deviation 均为 <span class="arithmatex">\(0.3\)</span>，权重各为 <span class="arithmatex">\(0.5\)</span>。</p>
+<p><iframe src="../../assets/ddpm.html" title="DDPM Forward Process · 两个 Gaussian 如何逐渐重叠" loading="lazy" style="width:100%;height:365px;border:0;border-radius:12px"></iframe></p>
+<p>滑块控制 <span class="arithmatex">\(1-\bar\alpha_t\)</span>。当它从 0 增加到 1 时，两个 Gaussian 的 Mean 从 <span class="arithmatex">\(\pm2\)</span> 逐渐接近 0，Variance 从 <span class="arithmatex">\(0.09\)</span> 逐渐接近 1。图中展示的是理论分布，最右端对应 <span class="arithmatex">\(\bar\alpha_t=0\)</span> 的极限。</p>
+</details>
+<h2 id="noise-prediction">2. Training：为什么可以通过预测 Noise 学习 Reverse Process？<a class="headerlink" href="#noise-prediction" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="21-reverse-transition">2.1 Reverse Transition：模型需要学习什么？<a class="headerlink" href="#21-reverse-transition" title="Anchor link to this section for reference">¶</a></h3>
+<p>DDPM 将生成过程分解为 <span class="arithmatex">\(T\)</span> 个 Reverse Transitions：</p>
+<div class="arithmatex">\[
+p_\theta(x_{0:T})=p(x_T)\prod_{t=1}^{T}p_\theta(x_{t-1}\mid x_t).
+\]</div>
+<p>其中 <span class="arithmatex">\(p(x_T)=\mathcal N(0,I)\)</span>。对于每一步，DDPM 使用 Gaussian Distribution 近似真实的 Reverse Transition：</p>
+<div class="arithmatex">\[
+p_\theta(x_{t-1}\mid x_t)=
+\mathcal N\left(x_{t-1};\mu_\theta(x_t,t),\sigma_t^2 I\right).
+\]</div>
+<p>本讲采用固定的 <span class="arithmatex">\(\sigma_t^2\)</span>。因此，网络只需要根据 <span class="arithmatex">\(x_t\)</span> 和 <span class="arithmatex">\(t\)</span> 估计 Reverse Mean <span class="arithmatex">\(\mu_\theta(x_t,t)\)</span>。</p>
+<p>但训练数据只提供 <span class="arithmatex">\(x_0\)</span>，并没有直接给出每一步的 Reverse Mean。如何构造训练目标？</p>
+<h3 id="22-gaussian-posterior">2.2 Gaussian Posterior：如何获得训练目标？<a class="headerlink" href="#22-gaussian-posterior" title="Anchor link to this section for reference">¶</a></h3>
+<p>训练时，我们知道原始样本 <span class="arithmatex">\(x_0\)</span>，也能直接生成 <span class="arithmatex">\(x_t\)</span>。给定这两个量，可以利用 Bayes’ Rule 计算中间状态 <span class="arithmatex">\(x_{t-1}\)</span> 的 Posterior。</p>
+<div class="arithmatex">\[
+q(x_{t-1}\mid x_t,x_0)
+=\frac{q(x_t\mid x_{t-1})q(x_{t-1}\mid x_0)}
+{q(x_t\mid x_0)}.
+\]</div>
+<p>右侧各项均由第 1 节的 Forward Process 确定。对于 <span class="arithmatex">\(t\ge2\)</span>，这个 Posterior 仍然是 Gaussian：</p>
+<div class="arithmatex">\[
+q(x_{t-1}\mid x_t,x_0)
+=\mathcal N(x_{t-1};\tilde\mu_t,\tilde\beta_t I).
+\]</div>
+<table>
+<thead>
+<tr>
+<th>Distribution</th>
+<th>已知信息</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(q(x_{t-1}\mid x_t,x_0)\)</span></td>
+<td><span class="arithmatex">\(x_t\)</span>、<span class="arithmatex">\(t\)</span> 和 <span class="arithmatex">\(x_0\)</span></td>
+<td>训练时计算 Posterior Mean</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(p_\theta(x_{t-1}\mid x_t)\)</span></td>
+<td><span class="arithmatex">\(x_t\)</span> 和 <span class="arithmatex">\(t\)</span></td>
+<td>生成时估计 Reverse Mean</td>
+</tr>
+</tbody>
+</table>
+<p>根据 <a href="#derivation">ELBO 推导</a>，在固定 Reverse Variance 的条件下，每个中间步骤的训练目标可以写成</p>
+<div class="arithmatex">\[
+D_{\rm KL}(q\Vert p_\theta)=\frac{1}{2\sigma_t^2}
+\|\tilde\mu_t-\mu_\theta(x_t,t)\|^2+C_t,
+\]</div>
+<p>其中 <span class="arithmatex">\(C_t\)</span> 与 <span class="arithmatex">\(\theta\)</span> 无关。因此，我们可以用已知的 Posterior Mean 监督网络。<strong>原始样本 <span class="arithmatex">\(x_0\)</span> 用于计算训练目标，网络的输入仍然只有 <span class="arithmatex">\(x_t\)</span> 和 <span class="arithmatex">\(t\)</span>。</strong></p>
+<h3 id="23-noise-prediction-epsilon-target">2.3 Noise Prediction：为什么可以用 <span class="arithmatex">\(\epsilon\)</span> 作为 Target？<a class="headerlink" href="#23-noise-prediction-epsilon-target" title="Anchor link to this section for reference">¶</a></h3>
+<p>由第 1 节的公式可得</p>
+<div class="arithmatex">\[
+x_0=\frac{x_t-\sqrt{1-\bar\alpha_t}\,\epsilon}{\sqrt{\bar\alpha_t}}.
+\]</div>
+<p>将它代入 <a href="#posterior">Posterior Mean</a>，得到</p>
+<div class="arithmatex">\[
+\tilde\mu_t=
+\frac{1}{\sqrt{\alpha_t}}
+\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\,\epsilon\right).
+\]</div>
+<p>对于给定的 <span class="arithmatex">\(x_t\)</span> 和 <span class="arithmatex">\(t\)</span>，上式中的系数都是已知的。因此，只要网络能预测 <span class="arithmatex">\(\epsilon\)</span>，就可以计算 Reverse Mean：</p>
+<div class="arithmatex">\[
+\boxed{
+\mu_\theta(x_t,t)=
+\frac{1}{\sqrt{\alpha_t}}
+\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\,
+\epsilon_\theta(x_t,t)\right).
+}
+\]</div>
+<p>比较这两个公式可以发现，两个 Mean 的差只取决于 <span class="arithmatex">\(\epsilon\)</span> 与 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span> 的差。这就是 DDPM 使用 Noise Prediction 的原因。</p>
+<h3 id="24-simple-objective">2.4 Simple Objective：如何训练网络？<a class="headerlink" href="#24-simple-objective" title="Anchor link to this section for reference">¶</a></h3>
+<p>DDPM 常用的训练目标是 Mean Squared Error（MSE）：</p>
+<div class="arithmatex">\[
+\boxed{
+L_{\mathrm{simple}}(\theta)=
+\mathbb E_{x_0,t,\epsilon}
+\left[\|\epsilon-\epsilon_\theta(x_t,t)\|^2\right].
+}
+\]</div>
+<p>每次训练只需完成以下四步。</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>从 Dataset 中抽取 <span class="arithmatex">\(x_0\)</span>，从 <span class="arithmatex">\(\{1,\ldots,T\}\)</span> 均匀抽取 <span class="arithmatex">\(t\)</span></td>
+</tr>
+<tr>
+<td>2</td>
+<td>采样 <span class="arithmatex">\(\epsilon\sim\mathcal N(0,I)\)</span></td>
+</tr>
+<tr>
+<td>3</td>
+<td>用 <span class="arithmatex">\(x_0\)</span> 和 <span class="arithmatex">\(\epsilon\)</span> 直接构造 <span class="arithmatex">\(x_t\)</span></td>
+</tr>
+<tr>
+<td>4</td>
+<td>输入 <span class="arithmatex">\(x_t,t\)</span>，计算预测结果与 <span class="arithmatex">\(\epsilon\)</span> 之间的 MSE，更新 <span class="arithmatex">\(\theta\)</span></td>
+</tr>
+</tbody>
+</table>
+<p><strong>我们知道加入了哪一份 Noise，因此可以直接构造 Target。</strong> 从 Mean Prediction 换算到 Noise Prediction 是代数变换。进一步去掉随 <span class="arithmatex">\(t\)</span> 变化的权重，才得到这里的 Simple Objective。两者的区别见<a href="#weighting">补充推导</a>。</p>
+<h2 id="3-sampling-gaussian-noise">3. Sampling：如何从 Gaussian Noise 生成新样本？<a class="headerlink" href="#3-sampling-gaussian-noise" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="31-ancestral-sampling">3.1 Ancestral Sampling<a class="headerlink" href="#31-ancestral-sampling" title="Anchor link to this section for reference">¶</a></h3>
+<p>训练完成后，从 <span class="arithmatex">\(x_T\sim\mathcal N(0,I)\)</span> 开始。对于 <span class="arithmatex">\(t=T,T-1,\ldots,1\)</span>，首先利用网络预测 Noise：</p>
+<div class="arithmatex">\[
+\hat\epsilon=\epsilon_\theta(x_t,t).
+\]</div>
+<p>将预测结果代入第 2.3 节的公式，得到 <span class="arithmatex">\(\mu_\theta(x_t,t)\)</span>。然后从 Reverse Transition 中采样：</p>
+<div class="arithmatex">\[
+\boxed{x_{t-1}=\mu_\theta(x_t,t)+\sigma_t z,\qquad z\sim\mathcal N(0,I).}
+\]</div>
+<p>本讲采用 <span class="arithmatex">\(\sigma_t^2=\tilde\beta_t\)</span>。在最后一步，<span class="arithmatex">\(\tilde\beta_1=0\)</span>，因此直接输出 <span class="arithmatex">\(x_0=\mu_\theta(x_1,1)\)</span>。</p>
+<h3 id="32-noise">3.2 为什么预测 Noise 后还需要采样？<a class="headerlink" href="#32-noise" title="Anchor link to this section for reference">¶</a></h3>
+<p>给定同一个 <span class="arithmatex">\(x_t\)</span>，可能有多个不同的 <span class="arithmatex">\(x_{t-1}\)</span>。Reverse Mean 只能描述这些可能结果的中心，Reverse Variance 描述它们的离散程度。</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\epsilon\)</span></td>
+<td>Training 时用于构造 <span class="arithmatex">\(x_t\)</span> 的 Noise</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span></td>
+<td>网络的预测结果，用于计算 Reverse Mean</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(z\)</span></td>
+<td>Sampling 时独立抽取的随机量，用于从 Reverse Transition 中生成样本</td>
+</tr>
+</tbody>
+</table>
+<p>训练时已知 <span class="arithmatex">\(x_0\)</span>，因此可以直接构造任意时刻的 <span class="arithmatex">\(x_t\)</span>。生成时只有 <span class="arithmatex">\(x_T\)</span>，标准 DDPM 必须依次生成 <span class="arithmatex">\(x_{T-1},\ldots,x_0\)</span>。这也是后续 <a href="../sampling/">Fast Sampling</a> 要解决的问题。</p>
+<h2 id="ddpm-overview">4. DDPM Overview：如何理解 Training 与 Sampling 的区别？<a class="headerlink" href="#ddpm-overview" title="Anchor link to this section for reference">¶</a></h2>
+<p>下面两张图来自 CMU 10-799 Lecture 4 第 6–7 页。课件用 <span class="arithmatex">\(T=4\)</span> 展示图像在不同时间步的变化。点击图片可以查看对应的原始课件。</p>
+<h3 id="41-forward-process-x_t">4.1 Forward Process：为什么训练时可以直接得到 <span class="arithmatex">\(x_t\)</span>？<a class="headerlink" href="#41-forward-process-x_t" title="Anchor link to this section for reference">¶</a></h3>
+<p><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture4_Score.pdf#page=6"><img alt="Forward Process：蓝色箭头表示逐步加入 Gaussian Noise，绿色箭头表示从原图直接构造中间图像" src="../../assets/ddpm-forward.png"></a></p>
+<p>从左向右看，<span class="arithmatex">\(x_0\)</span> 是原始图片。随着时间步增加，猫的轮廓逐渐模糊，最终 <span class="arithmatex">\(x_4\)</span> 的分布接近 Standard Gaussian。</p>
+<p><strong>蓝色箭头</strong>表示每次从 <span class="arithmatex">\(x_{t-1}\)</span> 出发，加入一份独立的 Gaussian Noise，得到 <span class="arithmatex">\(x_t\)</span>。例如，要从 <span class="arithmatex">\(x_0\)</span> 得到 <span class="arithmatex">\(x_2\)</span>，可以依次生成 <span class="arithmatex">\(x_1\)</span> 和 <span class="arithmatex">\(x_2\)</span>。</p>
+<p><strong>绿色箭头</strong>表示已知 <span class="arithmatex">\(x_0\)</span> 时，也可以将前两步的 Noise 合并，直接采样 <span class="arithmatex">\(x_2\)</span>：</p>
+<div class="arithmatex">\[
+x_2=\sqrt{\bar\alpha_2}\,x_0+\sqrt{1-\bar\alpha_2}\,\epsilon,
+\qquad \bar\alpha_2=(1-\beta_1)(1-\beta_2).
+\]</div>
+<p>两种方法得到的 <span class="arithmatex">\(x_2\)</span> 服从相同的 Conditional Distribution <span class="arithmatex">\(q(x_2\mid x_0)\)</span>。独立采样时，得到的两张图片不必逐像素相同。</p>
+<p>这就是绿色箭头对 Training 的意义。<strong>只要知道原图 <span class="arithmatex">\(x_0\)</span>，就可以随机选择一个时间步 <span class="arithmatex">\(t\)</span>，直接构造输入 <span class="arithmatex">\(x_t\)</span>，同时保留已知的 <span class="arithmatex">\(\epsilon\)</span> 作为 Target。</strong></p>
+<h3 id="42-reverse-process-noise">4.2 Reverse Process：如何利用预测的 Noise 生成图片？<a class="headerlink" href="#42-reverse-process-noise" title="Anchor link to this section for reference">¶</a></h3>
+<p><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture4_Score.pdf#page=7"><img alt="Reverse Process：橙色箭头从右向左表示逐步生成，红色公式说明如何将 Noise Prediction 用于 Training 和 Sampling" src="../../assets/ddpm-reverse.png"></a></p>
+<p>这次从右向左看。<strong>橙色箭头</strong>表示从 <span class="arithmatex">\(x_4\sim\mathcal N(0,I)\)</span> 出发，依次生成 <span class="arithmatex">\(x_3\)</span>、<span class="arithmatex">\(x_2\)</span>、<span class="arithmatex">\(x_1\)</span> 和 <span class="arithmatex">\(x_0\)</span>。两张图使用同一组图片展示方向。实际生成时从新的 Noise 出发，得到的可以是一张全新的图片。</p>
+<p>图中下方的红色公式说明了同一个网络 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span> 在两个阶段的作用。以 <span class="arithmatex">\(t=2\)</span> 为例：</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>已知信息</th>
+<th>如何使用网络输出？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Training</td>
+<td>原图 <span class="arithmatex">\(x_0\)</span> 和构造 <span class="arithmatex">\(x_2\)</span> 时使用的 <span class="arithmatex">\(\epsilon\)</span></td>
+<td>比较 <span class="arithmatex">\(\epsilon_\theta(x_2,2)\)</span> 与 <span class="arithmatex">\(\epsilon\)</span>，计算 MSE 并更新参数</td>
+</tr>
+<tr>
+<td>Sampling</td>
+<td>上一步生成的 <span class="arithmatex">\(x_2\)</span> 和时间步 <span class="arithmatex">\(t=2\)</span></td>
+<td>将 <span class="arithmatex">\(\epsilon_\theta(x_2,2)\)</span> 代入 Reverse Mean 的公式，再采样 <span class="arithmatex">\(x_1\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>当 Reverse Variance 固定时，采样公式为</p>
+<div class="arithmatex">\[
+x_{t-1}=
+\underbrace{\frac{1}{\sqrt{\alpha_t}}
+\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right)}_{\text{Reverse Mean}}
++\sigma_t z,\qquad z\sim\mathcal N(0,I).
+\]</div>
+<p>其中 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span> 决定 Reverse Mean，<span class="arithmatex">\(z\)</span> 是这一步新采样的随机量。按照本讲的设定，最后一步 <span class="arithmatex">\(\sigma_1=0\)</span>，直接返回 Reverse Mean。</p>
+<blockquote>
+<p><strong>课件勘误</strong>　第二张图顶部橙色采样公式左侧的 <span class="arithmatex">\(x_t\)</span> 应为 <span class="arithmatex">\(x_{t-1}\)</span>，与下方红色 Sampling 公式一致。</p>
+</blockquote>
+<p><strong>为什么第二张图没有对应的绿色箭头？</strong> 第一张图可以跨步，因为训练时已知 <span class="arithmatex">\(x_0\)</span>。生成时，<span class="arithmatex">\(x_0\)</span> 正是要求解的结果。标准 DDPM 需要先从 <span class="arithmatex">\(x_4\)</span> 生成 <span class="arithmatex">\(x_3\)</span>，才能将 <span class="arithmatex">\(x_3\)</span> 输入网络并继续生成 <span class="arithmatex">\(x_2\)</span>。</p>
+<p>还有一个问题。不同的 <span class="arithmatex">\(x_0\)</span> 与 <span class="arithmatex">\(\epsilon\)</span> 可能产生同一个 <span class="arithmatex">\(x_t\)</span>，因此网络通常无法准确恢复每一次加入的 Noise。在 MSE 下，网络学到的 Conditional Mean 与数据分布有什么关系？<a href="../score/#dsm">下一讲</a>将从 Score Matching 的角度推导这一关系。</p>
+<hr>
+<h2 id="derivation">补充推导：从 ELBO 到 Noise Prediction<a class="headerlink" href="#derivation" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="a-ddpm-vae-elbo">A. DDPM 如何使用 VAE 的 ELBO？<a class="headerlink" href="#a-ddpm-vae-elbo" title="Anchor link to this section for reference">¶</a></h3>
+<p><a href="../basics/#elbo">上一讲</a>中，VAE 引入 Latent Variable <span class="arithmatex">\(z\)</span>，通过最大化 ELBO 学习生成模型。DDPM 将 <span class="arithmatex">\(z\)</span> 扩展为 <span class="arithmatex">\(x_{1:T}\)</span>，并用固定的 Forward Process 代替需要训练的 Encoder。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>VAE</th>
+<th>DDPM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Latent Variables</td>
+<td><span class="arithmatex">\(z\)</span></td>
+<td><span class="arithmatex">\(x_1,\ldots,x_T\)</span></td>
+</tr>
+<tr>
+<td>Encoder</td>
+<td><span class="arithmatex">\(q_\phi(z\mid x)\)</span></td>
+<td><span class="arithmatex">\(q(x_{1:T}\mid x_0)\)</span></td>
+</tr>
+<tr>
+<td>Decoder</td>
+<td><span class="arithmatex">\(p_\theta(x\mid z)\)</span></td>
+<td><span class="arithmatex">\(\prod_{t=1}^T p_\theta(x_{t-1}\mid x_t)\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>对给定的 <span class="arithmatex">\(x_0\)</span>，使用 Jensen’s Inequality：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\log p_\theta(x_0)
+&amp;=\log\mathbb E_q\left[\frac{p_\theta(x_{0:T})}{q(x_{1:T}\mid x_0)}\right]\\
+&amp;\ge\mathbb E_q\left[\log\frac{p_\theta(x_{0:T})}{q(x_{1:T}\mid x_0)}\right].
+\end{aligned}
+\]</div>
+<p>这里的期望取自 <span class="arithmatex">\(q(x_{1:T}\mid x_0)\)</span>。为了与 Reverse Process 逐项比较，利用 Markov Property 将 <span class="arithmatex">\(q\)</span> 按时间倒序分解：</p>
+<div class="arithmatex">\[
+q(x_{1:T}\mid x_0)=q(x_T\mid x_0)
+\prod_{t=2}^{T}q(x_{t-1}\mid x_t,x_0).
+\]</div>
+<p>代入上式，将 ELBO 取负并展开对数，得到</p>
+<div class="arithmatex">\[
+-\mathrm{ELBO}(x_0)=L_T+\sum_{t=2}^T L_{t-1}+L_0.
+\]</div>
+<p><strong>Prior Matching</strong> 衡量终点分布与 Prior 的差异。固定 Noise Schedule 和 Prior 后，该项与 <span class="arithmatex">\(\theta\)</span> 无关。</p>
+<div class="arithmatex">\[
+L_T=D_{\rm KL}(q(x_T\mid x_0)\Vert p(x_T)).
+\]</div>
+<p><strong>Transition Matching</strong> 比较每一步的 Posterior 和模型预测的 Reverse Transition。这是正文第 2 节使用的训练信号。</p>
+<div class="arithmatex">\[
+L_{t-1}=\mathbb E_{q(x_t\mid x_0)}
+\left[D_{\rm KL}\big(q(x_{t-1}\mid x_t,x_0)\Vert p_\theta(x_{t-1}\mid x_t)\big)\right].
+\]</div>
+<p><strong>Reconstruction</strong> 衡量从 <span class="arithmatex">\(x_1\)</span> 恢复 <span class="arithmatex">\(x_0\)</span> 的效果。最后一步单独使用 Decoder NLL。</p>
+<div class="arithmatex">\[
+L_0=-\mathbb E_{q(x_1\mid x_0)}\log p_\theta(x_0\mid x_1).
+\]</div>
+<h3 id="posterior">B. 如何计算 Gaussian Posterior？<a class="headerlink" href="#posterior" title="Anchor link to this section for reference">¶</a></h3>
+<p>对 <span class="arithmatex">\(t\ge2\)</span>，记 <span class="arithmatex">\(y=x_{t-1}\)</span>，<span class="arithmatex">\(A=\bar\alpha_{t-1}\)</span>。由 Bayes’ Rule，</p>
+<div class="arithmatex">\[
+q(y\mid x_t,x_0)\propto q(x_t\mid y)q(y\mid x_0).
+\]</div>
+<p>将第 1 节的两个 Gaussian 代入，对两边取对数，把与 <span class="arithmatex">\(y\)</span> 无关的项记为 <span class="arithmatex">\(C\)</span>：</p>
+<div class="arithmatex">\[
+\log q(y\mid x_t,x_0)=C-\frac12\left(
+\frac{\|x_t-\sqrt{\alpha_t}y\|^2}{\beta_t}
++\frac{\|y-\sqrt A x_0\|^2}{1-A}\right).
+\]</div>
+<p>展开平方项，与 <span class="arithmatex">\(-\|y-\tilde\mu_t\|^2/(2\tilde\beta_t)\)</span> 比较。由二次项系数得到</p>
+<div class="arithmatex">\[
+\frac1{\tilde\beta_t}=\frac{\alpha_t}{\beta_t}+\frac1{1-A}
+=\frac{1-\bar\alpha_t}{\beta_t(1-A)}.
+\]</div>
+<p>因此 Posterior Variance 为</p>
+<div class="arithmatex">\[
+\boxed{\tilde\beta_t=\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t.}
+\]</div>
+<p>由一次项系数得到</p>
+<div class="arithmatex">\[
+\frac{\tilde\mu_t}{\tilde\beta_t}
+=\frac{\sqrt{\alpha_t}}{\beta_t}x_t+
+\frac{\sqrt A}{1-A}x_0.
+\]</div>
+<p>代入 <span class="arithmatex">\(\tilde\beta_t\)</span>，得到 Posterior Mean：</p>
+<div class="arithmatex">\[
+\boxed{\tilde\mu_t=
+\frac{\sqrt{\bar\alpha_{t-1}}\beta_t}{1-\bar\alpha_t}x_0+
+\frac{\sqrt{\alpha_t}(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}x_t.}
+\]</div>
+<p>这里能够精确计算的是给定 <span class="arithmatex">\(x_0\)</span> 的 Posterior。生成时 <span class="arithmatex">\(x_0\)</span> 未知，真实的 Reverse Transition 需要对所有可能的 <span class="arithmatex">\(x_0\)</span> 求平均：</p>
+<div class="arithmatex">\[
+q(x_{t-1}\mid x_t)=\int q(x_{t-1}\mid x_t,x_0)\,q(x_0\mid x_t)\,dx_0.
+\]</div>
+<p>这个分布未必是 Gaussian。因此，DDPM 对 Reverse Transition 使用 Gaussian 是一项建模假设。</p>
+<h3 id="weighting">C. 为什么 Simple Objective 与 Negative ELBO 有区别？<a class="headerlink" href="#weighting" title="Anchor link to this section for reference">¶</a></h3>
+<p>固定 <span class="arithmatex">\(\sigma_t^2&gt;0\)</span>。对给定的 <span class="arithmatex">\(x_t,x_0\)</span>，两个 Gaussian 的 KL Divergence 中，只有 Mean 对应的项依赖 <span class="arithmatex">\(\theta\)</span>：</p>
+<div class="arithmatex">\[
+D_{\rm KL}(q\Vert p_\theta)
+=\frac{1}{2\sigma_t^2}\|\tilde\mu_t-\mu_\theta\|^2+C_t.
+\]</div>
+<p>利用第 2.3 节的表达式，两个 Mean 相减后，<span class="arithmatex">\(x_t\)</span> 项抵消：</p>
+<div class="arithmatex">\[
+\tilde\mu_t-\mu_\theta
+=\frac{\beta_t}{\sqrt{\alpha_t(1-\bar\alpha_t)}}
+\left(\epsilon_\theta(x_t,t)-\epsilon\right).
+\]</div>
+<p>因此，对于 <span class="arithmatex">\(t\ge2\)</span>，将上式代入 Transition Matching 并取期望，得到</p>
+<div class="arithmatex">\[
+L_{t-1}=
+\underbrace{\frac{\beta_t^2}{2\sigma_t^2\alpha_t(1-\bar\alpha_t)}}_{w_t}
+\mathbb E_\epsilon\|\epsilon-\epsilon_\theta(x_t,t)\|^2+C_t.
+\]</div>
+<p>到这里仍是等价变换。DDPM 的 Simple Objective 省略了 <span class="arithmatex">\(w_t\)</span>，并对 <span class="arithmatex">\(t=1\)</span> 也采用 Noise Prediction。这样改变了不同时间步对总 Loss 的贡献。由于 <span class="arithmatex">\(\tilde\beta_1=0\)</span>，不能直接将它代入上式。</p>
+<h2 id="ddpm">实现参考：DDPM 如何训练和采样？<a class="headerlink" href="#ddpm" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="u-net-prediction-targets">U-Net 与 Prediction Targets<a class="headerlink" href="#u-net-prediction-targets" title="Anchor link to this section for reference">¶</a></h3>
+<p><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=44">Lecture 2 第 44–45 页</a> 使用 U-Net 实现 <span class="arithmatex">\(\epsilon_\theta(x_t,t)\)</span>。输入是带噪图像和时间步，输出与图像具有相同的形状。</p>
+<pre class="mermaid"><code>flowchart LR
+    A[Noisy Image] --&gt; B[High Resolution]
+    B --&gt; C[Downsampling]
+    C --&gt; D[Bottleneck]
+    D --&gt; E[Upsampling]
+    B --&gt;|Skip Connection| E
+    T[Time Embedding] --&gt; C
+    T --&gt; E
+    E --&gt; F[Predicted Noise]
+    style T fill:#875622,color:#fff
+    style F fill:#246347,color:#fff</code></pre>
+<p>Downsampling 扩大 Receptive Field，Upsampling 恢复空间分辨率，Skip Connection 保留局部细节。Time Embedding 使同一个网络能够区分不同的 Noise Level。</p>
+<p><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=46">课件第 46–47 页</a> 进一步说明，同一个 Reverse Mean 可以采用不同的 Parameterization。</p>
+<table>
+<thead>
+<tr>
+<th>Prediction Target</th>
+<th>网络输出</th>
+<th>如何计算 Reverse Mean？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mean Prediction</td>
+<td><span class="arithmatex">\(\mu_\theta\)</span></td>
+<td>直接使用</td>
+</tr>
+<tr>
+<td>Data Prediction</td>
+<td><span class="arithmatex">\(\hat x_0\)</span></td>
+<td>将 <span class="arithmatex">\(\hat x_0\)</span> 代入 <a href="#posterior">Posterior Mean</a></td>
+</tr>
+<tr>
+<td>Noise Prediction</td>
+<td><span class="arithmatex">\(\hat\epsilon\)</span></td>
+<td>将 <span class="arithmatex">\(\hat\epsilon\)</span> 代入第 2.3 节的公式</td>
+</tr>
+</tbody>
+</table>
+<h3 id="pytorch-training">PyTorch · Training<a class="headerlink" href="#pytorch-training" title="Anchor link to this section for reference">¶</a></h3>
+<p>下面使用 Linear Schedule。数组从下标 1 开始存放 <span class="arithmatex">\(\beta_t\)</span>，下标 0 对应 <span class="arithmatex">\(\bar\alpha_0=1\)</span>。输入形状为 <code>[B, ...]</code>，时间索引形状为 <code>[B]</code>。</p>
+<div class="language-python highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1"> 1</a></span>
+<span class="normal"><a href="#__codelineno-0-2"> 2</a></span>
+<span class="normal"><a href="#__codelineno-0-3"> 3</a></span>
+<span class="normal"><a href="#__codelineno-0-4"> 4</a></span>
+<span class="normal"><a href="#__codelineno-0-5"> 5</a></span>
+<span class="normal"><a href="#__codelineno-0-6"> 6</a></span>
+<span class="normal"><a href="#__codelineno-0-7"> 7</a></span>
+<span class="normal"><a href="#__codelineno-0-8"> 8</a></span>
+<span class="normal"><a href="#__codelineno-0-9"> 9</a></span>
+<span class="normal"><a href="#__codelineno-0-10">10</a></span>
+<span class="normal"><a href="#__codelineno-0-11">11</a></span>
+<span class="normal"><a href="#__codelineno-0-12">12</a></span>
+<span class="normal"><a href="#__codelineno-0-13">13</a></span>
+<span class="normal"><a href="#__codelineno-0-14">14</a></span>
+<span class="normal"><a href="#__codelineno-0-15">15</a></span>
+<span class="normal"><a href="#__codelineno-0-16">16</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">schedule</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">device</span><span class="p">):</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5"></a>    <span class="n">beta</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mf">1e-4</span><span class="p">,</span> <span class="mf">0.02</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">device</span><span class="p">)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6"></a>    <span class="n">beta</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">cat</span><span class="p">([</span><span class="n">beta</span><span class="o">.</span><span class="n">new_zeros</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">beta</span><span class="p">])</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7"></a>    <span class="n">alpha</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">beta</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8"></a>    <span class="k">return</span> <span class="n">beta</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">alpha</span><span class="o">.</span><span class="n">cumprod</span><span class="p">(</span><span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9"></a>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10"></a><span class="k">def</span><span class="w"> </span><span class="nf">ddpm_loss</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">x0</span><span class="p">,</span> <span class="n">params</span><span class="p">):</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11"></a>    <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">abar</span> <span class="o">=</span> <span class="n">params</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">abar</span><span class="p">),</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x0</span><span class="p">),),</span> <span class="n">device</span><span class="o">=</span><span class="n">x0</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13"></a>    <span class="n">a</span> <span class="o">=</span> <span class="n">abar</span><span class="p">[</span><span class="n">t</span><span class="p">]</span><span class="o">.</span><span class="n">view</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">*</span><span class="p">([</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">x0</span><span class="o">.</span><span class="n">ndim</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)))</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14"></a>    <span class="n">eps</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn_like</span><span class="p">(</span><span class="n">x0</span><span class="p">)</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15"></a>    <span class="n">xt</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">sqrt</span><span class="p">()</span> <span class="o">*</span> <span class="n">x0</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span><span class="o">.</span><span class="n">sqrt</span><span class="p">()</span> <span class="o">*</span> <span class="n">eps</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16"></a>    <span class="k">return</span> <span class="n">F</span><span class="o">.</span><span class="n">mse_loss</span><span class="p">(</span><span class="n">model</span><span class="p">(</span><span class="n">xt</span><span class="p">,</span> <span class="n">t</span><span class="p">),</span> <span class="n">eps</span><span class="p">)</span>
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>使用 <code>params = schedule(1000, x0.device)</code> 初始化。每个样本独立选择时间步，<code>abar[t]</code> 对应 <span class="arithmatex">\(\bar\alpha_t\)</span>。最后一行计算第 2.4 节的 Simple Objective。</p>
+<h3 id="pytorch-sampling">PyTorch · Sampling<a class="headerlink" href="#pytorch-sampling" title="Anchor link to this section for reference">¶</a></h3>
+<p>生成时复用同一组参数，先调用 <code>model.eval()</code>。以下实现采用 <span class="arithmatex">\(\sigma_t^2=\tilde\beta_t\)</span>，并在 <span class="arithmatex">\(t=1\)</span> 时直接返回 Mean。</p>
+<div class="language-python highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-1-1"> 1</a></span>
+<span class="normal"><a href="#__codelineno-1-2"> 2</a></span>
+<span class="normal"><a href="#__codelineno-1-3"> 3</a></span>
+<span class="normal"><a href="#__codelineno-1-4"> 4</a></span>
+<span class="normal"><a href="#__codelineno-1-5"> 5</a></span>
+<span class="normal"><a href="#__codelineno-1-6"> 6</a></span>
+<span class="normal"><a href="#__codelineno-1-7"> 7</a></span>
+<span class="normal"><a href="#__codelineno-1-8"> 8</a></span>
+<span class="normal"><a href="#__codelineno-1-9"> 9</a></span>
+<span class="normal"><a href="#__codelineno-1-10">10</a></span>
+<span class="normal"><a href="#__codelineno-1-11">11</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1"></a><span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">ddpm_sample</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">shape</span><span class="p">,</span> <span class="n">params</span><span class="p">):</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3"></a>    <span class="n">beta</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">abar</span> <span class="o">=</span> <span class="n">params</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4"></a>    <span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="n">shape</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">beta</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5"></a>    <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">beta</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6"></a>        <span class="n">times</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">),),</span> <span class="n">t</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">x</span><span class="o">.</span><span class="n">device</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="o">.</span><span class="n">long</span><span class="p">)</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7"></a>        <span class="n">eps_hat</span> <span class="o">=</span> <span class="n">model</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">times</span><span class="p">)</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8"></a>        <span class="n">mean</span> <span class="o">=</span> <span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">beta</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">*</span> <span class="n">eps_hat</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">abar</span><span class="p">[</span><span class="n">t</span><span class="p">])</span><span class="o">.</span><span class="n">sqrt</span><span class="p">())</span> <span class="o">/</span> <span class="n">alpha</span><span class="p">[</span><span class="n">t</span><span class="p">]</span><span class="o">.</span><span class="n">sqrt</span><span class="p">()</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9"></a>        <span class="n">variance</span> <span class="o">=</span> <span class="n">beta</span><span class="p">[</span><span class="n">t</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">abar</span><span class="p">[</span><span class="n">t</span> <span class="o">-</span> <span class="mi">1</span><span class="p">])</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">abar</span><span class="p">[</span><span class="n">t</span><span class="p">])</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10"></a>        <span class="n">x</span> <span class="o">=</span> <span class="n">mean</span> <span class="o">+</span> <span class="n">variance</span><span class="o">.</span><span class="n">sqrt</span><span class="p">()</span> <span class="o">*</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn_like</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">mean</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11"></a>    <span class="k">return</span> <span class="n">x</span>
+</span></code></pre></div></td></tr></tbody></table></div>
+<h3 id="lecture-2-slides">Lecture 2 · Slides<a class="headerlink" href="#lecture-2-slides" title="Anchor link to this section for reference">¶</a></h3>
+<table>
+<thead>
+<tr>
+<th>课件页码</th>
+<th>主题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=3">3–13</a> · <a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=14">14–19</a></td>
+<td>VAE、ELBO 与 Reparameterization Trick</td>
+</tr>
+<tr>
+<td><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=20">20–27</a></td>
+<td>从单步生成到多步生成</td>
+</tr>
+<tr>
+<td><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=28">28–32</a></td>
+<td>Forward Process、Reverse Process 与 Variational Bound</td>
+</tr>
+<tr>
+<td><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=33">33–38</a></td>
+<td>Closed-form Sampling 与 Gaussian Posterior</td>
+</tr>
+<tr>
+<td><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=39">39–43</a></td>
+<td>DDPM Training、Sampling 及其与 VAE 的关系</td>
+</tr>
+<tr>
+<td><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=44">44–47</a></td>
+<td>U-Net 与 Parameterization</td>
+</tr>
+<tr>
+<td><a href="https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=48">48–49</a></td>
+<td>Score-Based Models</td>
+</tr>
+</tbody>
+</table>
+<p>交互实验和 PyTorch 代码为补充内容，用于验证公式与实现的对应关系。</p>
+<hr>
+<p><a href="../../">课程首页</a> · 上一篇 <a href="../basics/">Generative Modeling</a> · 下一篇 <a href="../score/">Score Matching</a></p>
+
+
+
+
+
+
+
+  
+    
+  
+  
+    
+  
+
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="最后更新">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月28日 16:33:48 UTC">2026年12月28日</span>
+  </span>
+
+    
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="创建日期">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14.47 15.08 11 13V7h1.5v5.25l3.08 1.83c-.41.28-.79.62-1.11 1m-1.39 4.84c-.36.05-.71.08-1.08.08-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8c0 .37-.03.72-.08 1.08.69.1 1.33.32 1.92.64.1-.56.16-1.13.16-1.72 0-5.5-4.5-10-10-10S2 6.5 2 12s4.47 10 10 10c.59 0 1.16-.06 1.72-.16-.32-.59-.54-1.23-.64-1.92M18 15v3h-3v2h3v3h2v-3h3v-2h-3v-3z"></path></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月28日 16:33:48 UTC">2026年12月28日</span>
+  </span>
+
+    
+    
+    
+  </aside>
+
+
+  
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © JintaoXu
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tracking", "navigation.instant", "navigation.tabs", "navigation.indexes", "navigation.top", "content.action.edit", "content.action.view", "content.code.copy", "search.suggest", "search.highlight", "search.share", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../../js/extra.js"></script>
+      
+        <script src="../../../../js/tablesort.js"></script>
+      
+        <script src="../../../../js/mathjax.js"></script>
+      
+        <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+        <script src="https://unpkg.com/tablesort@5.3.0/dist/tablesort.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

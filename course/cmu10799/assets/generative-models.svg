@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="808" viewBox="0 0 1200 808">
+<title>五种生成模型的训练流程</title>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#819db8"/></marker></defs>
+<rect width="1200" height="808" fill="#101b29" rx="18"/>
+<g font-family="Microsoft YaHei, sans-serif" text-anchor="middle">
+<text x="600" y="47" font-size="28" fill="#7edccc">Generative Modeling   /   Five Training Strategies</text>
+<text x="600" y="84" font-size="20" fill="#dfebf5">Learn the data distribution from a finite set of examples</text>
+<text x="135" y="142" font-size="18" fill="#9cb4ca">MODEL FAMILY</text>
+<text x="385" y="142" font-size="18" fill="#9cb4ca">INPUT</text>
+<text x="685" y="142" font-size="18" fill="#9cb4ca">MODEL</text>
+<text x="1010" y="142" font-size="18" fill="#9cb4ca">TRAINING SIGNAL</text>
+<text x="135.0" y="196" font-size="21" fill="#92baff">Autoregressive</text>
+<text x="135.0" y="225" font-size="18" fill="#b6cbde">GPT</text>
+<rect x="260" y="162" width="250" height="82" rx="11" stroke="#63809e" fill="#63809e" fill-opacity=".08"/>
+<text x="385.0" y="196" font-size="21" fill="#e0edfa">Token Prefix</text>
+<text x="385.0" y="225" font-size="18" fill="#b6cbde">Previous tokens</text>
+<rect x="558" y="162" width="254" height="82" rx="11" stroke="#63809e" fill="#63809e" fill-opacity=".08"/>
+<text x="685.0" y="196" font-size="21" fill="#e0edfa">Next-token Prediction</text>
+<text x="685.0" y="225" font-size="18" fill="#b6cbde">Vocabulary logits</text>
+<rect x="860" y="162" width="302" height="82" rx="11" stroke="#92baff" fill="#92baff" fill-opacity=".08"/>
+<text x="1011.0" y="196" font-size="21" fill="#92baff">Ground-truth Token</text>
+<text x="1011.0" y="225" font-size="18" fill="#b6cbde">Cross Entropy</text>
+<path d="M516 203h34" stroke="#819db8" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M818 203h34" stroke="#819db8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="135.0" y="308" font-size="21" fill="#c3a8fa">VAE</text>
+<text x="135.0" y="337" font-size="18" fill="#b6cbde">Vanilla VAE</text>
+<rect x="260" y="274" width="250" height="82" rx="11" stroke="#63809e" fill="#63809e" fill-opacity=".08"/>
+<text x="385.0" y="308" font-size="21" fill="#e0edfa">Training Sample</text>
+<text x="385.0" y="337" font-size="18" fill="#b6cbde">Input x</text>
+<rect x="558" y="274" width="254" height="82" rx="11" stroke="#63809e" fill="#63809e" fill-opacity=".08"/>
+<text x="685.0" y="308" font-size="21" fill="#e0edfa">Encoder → Decoder</text>
+<text x="685.0" y="337" font-size="18" fill="#b6cbde">Sample latent z</text>
+<rect x="860" y="274" width="302" height="82" rx="11" stroke="#c3a8fa" fill="#c3a8fa" fill-opacity=".08"/>
+<text x="1011.0" y="308" font-size="21" fill="#c3a8fa">Reconstruction Loss</text>
+<text x="1011.0" y="337" font-size="18" fill="#b6cbde">+ KL Regularization</text>
+<path d="M516 315h34" stroke="#819db8" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M818 315h34" stroke="#819db8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="135.0" y="420" font-size="21" fill="#ffc36d">GAN</text>
+<text x="135.0" y="449" font-size="18" fill="#b6cbde">StyleGAN</text>
+<rect x="260" y="386" width="250" height="82" rx="11" stroke="#63809e" fill="#63809e" fill-opacity=".08"/>
+<text x="385.0" y="420" font-size="21" fill="#e0edfa">Noise + Real Data</text>
+<text x="385.0" y="449" font-size="18" fill="#b6cbde">z and x</text>
+<rect x="558" y="386" width="254" height="82" rx="11" stroke="#63809e" fill="#63809e" fill-opacity=".08"/>
+<text x="685.0" y="420" font-size="21" fill="#e0edfa">Generator vs.</text>
+<text x="685.0" y="449" font-size="18" fill="#b6cbde">Discriminator</text>
+<rect x="860" y="386" width="302" height="82" rx="11" stroke="#ffc36d" fill="#ffc36d" fill-opacity=".08"/>
+<text x="1011.0" y="420" font-size="21" fill="#ffc36d">Discriminator Feedback</text>
+<text x="1011.0" y="449" font-size="18" fill="#b6cbde">Adversarial Loss</text>
+<path d="M516 427h34" stroke="#819db8" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M818 427h34" stroke="#819db8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="135.0" y="532" font-size="21" fill="#7edccc">Diffusion</text>
+<text x="135.0" y="561" font-size="18" fill="#b6cbde">DDPM</text>
+<rect x="260" y="498" width="250" height="82" rx="11" stroke="#63809e" fill="#63809e" fill-opacity=".08"/>
+<text x="385.0" y="532" font-size="21" fill="#e0edfa">Noisy Sample</text>
+<text x="385.0" y="561" font-size="18" fill="#b6cbde">Noisy input and time</text>
+<rect x="558" y="498" width="254" height="82" rx="11" stroke="#63809e" fill="#63809e" fill-opacity=".08"/>
+<text x="685.0" y="532" font-size="21" fill="#e0edfa">Noise Prediction</text>
+<text x="685.0" y="561" font-size="18" fill="#b6cbde">Denoising network</text>
+<rect x="860" y="498" width="302" height="82" rx="11" stroke="#7edccc" fill="#7edccc" fill-opacity=".08"/>
+<text x="1011.0" y="532" font-size="21" fill="#7edccc">Injected Noise</text>
+<text x="1011.0" y="561" font-size="18" fill="#b6cbde">Noise MSE</text>
+<path d="M516 539h34" stroke="#819db8" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M818 539h34" stroke="#819db8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="135.0" y="644" font-size="21" fill="#7edccc">Flow Matching</text>
+<text x="135.0" y="673" font-size="18" fill="#b6cbde">Rectified Flow</text>
+<rect x="260" y="610" width="250" height="82" rx="11" stroke="#63809e" fill="#63809e" fill-opacity=".08"/>
+<text x="385.0" y="644" font-size="21" fill="#e0edfa">Interpolated Sample</text>
+<text x="385.0" y="673" font-size="18" fill="#b6cbde">Position and time</text>
+<rect x="558" y="610" width="254" height="82" rx="11" stroke="#63809e" fill="#63809e" fill-opacity=".08"/>
+<text x="685.0" y="644" font-size="21" fill="#e0edfa">Velocity Prediction</text>
+<text x="685.0" y="673" font-size="18" fill="#b6cbde">Velocity field network</text>
+<rect x="860" y="610" width="302" height="82" rx="11" stroke="#7edccc" fill="#7edccc" fill-opacity=".08"/>
+<text x="1011.0" y="644" font-size="21" fill="#7edccc">Target Velocity</text>
+<text x="1011.0" y="673" font-size="18" fill="#b6cbde">MSE against x − z</text>
+<path d="M516 651h34" stroke="#819db8" stroke-width="2" marker-end="url(#arrow)"/>
+<path d="M818 651h34" stroke="#819db8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="600" y="763" font-size="18" fill="#9cb4ca">Each row shows one representative training setup.</text>
+</g></svg>

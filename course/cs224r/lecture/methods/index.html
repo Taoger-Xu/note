@@ -1,0 +1,6131 @@
+<!DOCTYPE html><html lang="zh" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="JintaoXu'笔记本">
+      
+      
+        <meta name="author" content="Jintao Xu">
+      
+      
+        <link rel="canonical" href="https://taoger-xu.github.io/note/course/cs224r/lecture/methods/">
+      
+      
+        <link rel="prev" href="../objective/">
+      
+      
+        <link rel="next" href="../data/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/avatar.jpg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Policy, Value &amp; Model - Jintaoxu's Note</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+  
+  
+  
+  
+  <style>:root{--md-annotation-icon:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M8.17%202.76A10.1%2010.1%200%200%201%2012%202c1.31%200%202.61.26%203.83.76%201.21.5%202.31%201.24%203.24%202.17s1.67%202.03%202.17%203.24c.5%201.22.76%202.52.76%203.83%200%202.65-1.05%205.2-2.93%207.07A9.97%209.97%200%200%201%2012%2022a10.1%2010.1%200%200%201-3.83-.76%2010%2010%200%200%201-3.24-2.17A9.97%209.97%200%200%201%202%2012c0-2.65%201.05-5.2%202.93-7.07.93-.93%202.03-1.67%203.24-2.17M12%2017l1.56-3.42L17%2012l-3.44-1.56L12%207l-1.57%203.44L7%2012l3.43%201.58z%22/%3E%3C/svg%3E');}</style>
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=LXGW+WenKai+Screen:300,300i,400,400i,700,700i%7CMonaspace+Krypton:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"LXGW WenKai Screen";--md-code-font:"Monaspace Krypton"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../css/extra.css">
+    
+      <link rel="stylesheet" href="../../../../css/theme.css">
+    
+      <link rel="stylesheet" href="../../../../css/home.css">
+    
+      <link rel="stylesheet" href="../../../../css/topics.css">
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.1.0/style.css">
+    
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Serif+SC:300,300i,400,400i,700,700i&amp;display=fallback">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","UA-XXXXXXXX-X"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","UA-XXXXXXXX-X",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=UA-XXXXXXXX-X",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
+  
+
+    
+    
+  <link href="../../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#02-policy-value-model" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../../.." title="Jintaoxu's Note" class="md-header__button md-logo" aria-label="Jintaoxu's Note" data-md-component="logo">
+      
+  <img src="../../../../assets/avatar.jpg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Jintaoxu's Note
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Policy, Value &amp; Model
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard="" data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"></path></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Taoger-Xu/note" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M202.1 328.7c0 20.9-10.9 55.1-36.7 55.1s-36.7-34.2-36.7-55.1 10.9-55.1 36.7-55.1 36.7 34.2 36.7 55.1M496 278.2c0 31.9-3.2 65.7-17.5 95-37.9 76.6-142.1 74.8-216.7 74.8-75.8 0-186.2 2.7-225.6-74.8-14.6-29-20.2-63.1-20.2-95 0-41.9 13.9-81.5 41.5-113.6-5.2-15.8-7.7-32.4-7.7-48.8 0-21.5 4.9-32.3 14.6-51.8 45.3 0 74.3 9 108.8 36 29-6.9 58.8-10 88.7-10 27 0 54.2 2.9 80.4 9.2 34-26.7 63-35.2 107.8-35.2 9.8 19.5 14.6 30.3 14.6 51.8 0 16.4-2.6 32.7-7.7 48.2 27.5 32.4 39 72.3 39 114.2m-64.3 50.5c0-43.9-26.7-82.6-73.5-82.6-18.9 0-37 3.4-56 6-14.9 2.3-29.8 3.2-45.1 3.2-15.2 0-30.1-.9-45.1-3.2-18.7-2.6-37-6-56-6-46.8 0-73.5 38.7-73.5 82.6 0 87.8 80.4 101.3 150.4 101.3h48.2c70.3 0 150.6-13.4 150.6-101.3m-82.6-55.1c-25.8 0-36.7 34.2-36.7 55.1s10.9 55.1 36.7 55.1 36.7-34.2 36.7-55.1-10.9-55.1-36.7-55.1"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    note
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../.." class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../blog/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Blog
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Course
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Jintaoxu's Note" class="md-nav__button md-logo" aria-label="Jintaoxu's Note" data-md-component="logo">
+      
+  <img src="../../../../assets/avatar.jpg" alt="logo">
+
+    </a>
+    Jintaoxu's Note
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Taoger-Xu/note" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M202.1 328.7c0 20.9-10.9 55.1-36.7 55.1s-36.7-34.2-36.7-55.1 10.9-55.1 36.7-55.1 36.7 34.2 36.7 55.1M496 278.2c0 31.9-3.2 65.7-17.5 95-37.9 76.6-142.1 74.8-216.7 74.8-75.8 0-186.2 2.7-225.6-74.8-14.6-29-20.2-63.1-20.2-95 0-41.9 13.9-81.5 41.5-113.6-5.2-15.8-7.7-32.4-7.7-48.8 0-21.5 4.9-32.3 14.6-51.8 45.3 0 74.3 9 108.8 36 29-6.9 58.8-10 88.7-10 27 0 54.2 2.9 80.4 9.2 34-26.7 63-35.2 107.8-35.2 9.8 19.5 14.6 30.3 14.6 51.8 0 16.4-2.6 32.7-7.7 48.2 27.5 32.4 39 72.3 39 114.2m-64.3 50.5c0-43.9-26.7-82.6-73.5-82.6-18.9 0-37 3.4-56 6-14.9 2.3-29.8 3.2-45.1 3.2-15.2 0-30.1-.9-45.1-3.2-18.7-2.6-37-6-56-6-46.8 0-73.5 38.7-73.5 82.6 0 87.8 80.4 101.3 150.4 101.3h48.2c70.3 0 150.6-13.4 150.6-101.3m-82.6-55.1c-25.8 0-36.7 34.2-36.7 55.1s10.9 55.1 36.7 55.1 36.7-34.2 36.7-55.1-10.9-55.1-36.7-55.1"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    note
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../../blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Blog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    归档
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    归档
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/archive/2026/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分类
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    分类
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分布式训练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%90%8E%E8%AE%AD%E7%BB%83/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    后训练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%A4%9A%E6%A8%A1%E6%80%81/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    多模态
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    强化学习
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E6%8E%A8%E7%90%86%E7%B3%BB%E7%BB%9F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    推理系统
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    模型架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E8%AE%AD%E7%BB%83%E7%B3%BB%E7%BB%9F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    训练系统
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E9%AB%98%E6%95%88%E6%B3%A8%E6%84%8F%E5%8A%9B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    高效注意力
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Course
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Course
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cs336/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS336
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS336
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_2" id="__nav_3_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs336/lecture/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs336/lecture/flashattention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FlashAttention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_3" id="__nav_3_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lab
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lab
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs336/lab/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS224R
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS224R
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3_2" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_3_3_2" id="__nav_3_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_3_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../objective/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MDP &amp; Imitation Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policy, Value &amp; Model
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policy, Value &amp; Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#policy-gradient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Policy Gradient
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Policy Gradient">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#0-roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. Roadmap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-from-imitation-learning-to-reinforcement-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. From Imitation Learning to Reinforcement Learning
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. From Imitation Learning to Reinforcement Learning">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-behavior-cloning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 回顾 Behavior Cloning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-online-rl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Online RL
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-policy-gradient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Policy Gradient
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Policy Gradient">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 定义优化目标
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-backpropagation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 为什么不能直接使用 Backpropagation？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2.2 为什么不能直接使用 Backpropagation？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        问题一：Sampling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        问题二：Environment
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-log-derivative-trick" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Log-Derivative Trick
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 为什么可以消除 Environment？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-reinforce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. REINFORCE
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. REINFORCE">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 如何计算这个期望？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.1 如何计算这个期望？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#full-algorithm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Full Algorithm
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-policy-gradient-behavior-cloning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Policy Gradient 与 Behavior Cloning 的关系
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.2 Policy Gradient 与 Behavior Cloning 的关系">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#behavior-cloning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Behavior Cloning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#policy-gradient_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Policy Gradient
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-reward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 正负 Reward 如何影响模型？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-reinforce-high-variance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 为什么 REINFORCE 存在 High Variance？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-causality-reward-to-go" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Causality &amp; Reward-to-Go
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Causality &amp; Reward-to-Go">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-reward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 为什么可以去掉过去的 Reward？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 数学证明
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.3 直观理解
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5.3 直观理解">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#llm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        对于 LLM 呢？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Baseline
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Baseline">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 为什么需要 Baseline？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 减去什么样的 Baseline 不改变期望梯度？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 如何选择更好的 Baseline？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-autograd-policy-gradient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 如何使用 Autograd 实现 Policy Gradient？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. 如何使用 Autograd 实现 Policy Gradient？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71-reward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.1 能否直接对 Reward 求导？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72-surrogate-loss" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.2 Surrogate Loss
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7.2 Surrogate Loss">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pytorch-implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PyTorch Implementation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73-grpo-loss-0" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.3 为什么 GRPO 的 Loss 接近 0，模型仍然能够训练？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-on-policy-vs-off-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. On-Policy vs Off-Policy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. On-Policy vs Off-Policy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-policy-gradient-sample-efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 为什么 Policy Gradient 的 Sample Efficiency 很低？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-importance-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Importance Sampling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9. Importance Sampling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#91" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.1 从最基本的期望变换开始
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#92" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.2 一个简单的例子
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#93-importance-sampling-policy-gradient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.3 将 Importance Sampling 应用到 Policy Gradient
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#10-trajectory-ratio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. 为什么不能直接使用整条 Trajectory 的 Ratio？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. 为什么不能直接使用整条 Trajectory 的 Ratio？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101-trajectory-level-importance-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 Trajectory-Level Importance Sampling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102-token-level-importance-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 Token-Level Importance Sampling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.2 Token-Level Importance Sampling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ratio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        为什么单步 Ratio 只是一种近似？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#11-policy-gradient-ppo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. 从 Policy Gradient 到 PPO
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. 从 Policy Gradient 到 PPO">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#111-trpo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11.1 TRPO
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#112-ppo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11.2 PPO
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11.2 PPO">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        到这里，整条演进路线已经非常清晰
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-llm-post-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. 与 LLM Post-Training 的关系
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12. 与 LLM Post-Training 的关系">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#121-reinforceppogrpo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.1 REINFORCE、PPO、GRPO 的区别
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#122-grpo-critic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2 为什么 GRPO 不需要 Critic？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. 整节课的总结
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="13. 整节课的总结">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        最需要掌握的五个公式
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#actor-critic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Actor-Critic
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#q-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Q-Learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#model-based-rl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model-Based RL
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data &amp; Reward
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../applications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generalization &amp; Applications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cs285/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS285
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS285
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_4_2" id="__nav_3_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/imitation-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Imitation Learning &amp; Flow Policies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/policy-gradients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policy Gradients &amp; Actor-Critic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/value-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Value-Based RL &amp; Q-Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/vi-and-llm-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Control as Inference &amp; LLM RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/model-based-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model-Based RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lecture/offline-rl-exploration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offline RL &amp; Exploration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4_3">
+        
+          
+          <label class="md-nav__link" for="__nav_3_4_3" id="__nav_3_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lab
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lab
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lab/hw1-imitation-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW1 · Imitation Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lab/hw2-policy-gradients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW2 · Policy Gradients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lab/hw3-dqn-sac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW3 · Q-Learning &amp; Actor-Critic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lab/hw4-llm-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW4 · LLM RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs285/lab/hw5-offline-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW5 · Offline RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cmu10799/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMU 10-799
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CMU 10-799
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_5_2" id="__nav_3_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative Modeling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DDPM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Score Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling &amp; Acceleration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/guidance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controllable Generation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/discrete/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Discrete Generation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu-agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMU Agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cs329z/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS329Z
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS329Z
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs329z/lecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lectures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#policy-gradient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Policy Gradient
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Policy Gradient">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#0-roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. Roadmap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#1-from-imitation-learning-to-reinforcement-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. From Imitation Learning to Reinforcement Learning
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. From Imitation Learning to Reinforcement Learning">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11-behavior-cloning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 回顾 Behavior Cloning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-online-rl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 Online RL
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-policy-gradient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Policy Gradient
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. Policy Gradient">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 定义优化目标
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22-backpropagation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 为什么不能直接使用 Backpropagation？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2.2 为什么不能直接使用 Backpropagation？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        问题一：Sampling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        问题二：Environment
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#23-log-derivative-trick" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.3 Log-Derivative Trick
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#24-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.4 为什么可以消除 Environment？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-reinforce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. REINFORCE
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. REINFORCE">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 如何计算这个期望？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.1 如何计算这个期望？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#full-algorithm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Full Algorithm
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-policy-gradient-behavior-cloning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Policy Gradient 与 Behavior Cloning 的关系
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3.2 Policy Gradient 与 Behavior Cloning 的关系">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#behavior-cloning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Behavior Cloning
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#policy-gradient_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Policy Gradient
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-reward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 正负 Reward 如何影响模型？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-reinforce-high-variance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 为什么 REINFORCE 存在 High Variance？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#5-causality-reward-to-go" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Causality &amp; Reward-to-Go
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Causality &amp; Reward-to-Go">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-reward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 为什么可以去掉过去的 Reward？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 数学证明
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.3 直观理解
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5.3 直观理解">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#llm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        对于 LLM 呢？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#6-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Baseline
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Baseline">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 为什么需要 Baseline？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 减去什么样的 Baseline 不改变期望梯度？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63-baseline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 如何选择更好的 Baseline？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#7-autograd-policy-gradient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 如何使用 Autograd 实现 Policy Gradient？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. 如何使用 Autograd 实现 Policy Gradient？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71-reward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.1 能否直接对 Reward 求导？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72-surrogate-loss" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.2 Surrogate Loss
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7.2 Surrogate Loss">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pytorch-implementation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PyTorch Implementation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73-grpo-loss-0" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.3 为什么 GRPO 的 Loss 接近 0，模型仍然能够训练？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#8-on-policy-vs-off-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. On-Policy vs Off-Policy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. On-Policy vs Off-Policy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-policy-gradient-sample-efficiency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 为什么 Policy Gradient 的 Sample Efficiency 很低？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#9-importance-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Importance Sampling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9. Importance Sampling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#91" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.1 从最基本的期望变换开始
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#92" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.2 一个简单的例子
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#93-importance-sampling-policy-gradient" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.3 将 Importance Sampling 应用到 Policy Gradient
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#10-trajectory-ratio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. 为什么不能直接使用整条 Trajectory 的 Ratio？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. 为什么不能直接使用整条 Trajectory 的 Ratio？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101-trajectory-level-importance-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 Trajectory-Level Importance Sampling
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102-token-level-importance-sampling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 Token-Level Importance Sampling
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.2 Token-Level Importance Sampling">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ratio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        为什么单步 Ratio 只是一种近似？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#11-policy-gradient-ppo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. 从 Policy Gradient 到 PPO
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11. 从 Policy Gradient 到 PPO">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#111-trpo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11.1 TRPO
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#112-ppo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11.2 PPO
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="11.2 PPO">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        到这里，整条演进路线已经非常清晰
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12-llm-post-training" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. 与 LLM Post-Training 的关系
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="12. 与 LLM Post-Training 的关系">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#121-reinforceppogrpo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.1 REINFORCE、PPO、GRPO 的区别
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#122-grpo-critic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12.2 为什么 GRPO 不需要 Critic？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#13" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. 整节课的总结
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="13. 整节课的总结">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        最需要掌握的五个公式
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#actor-critic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Actor-Critic
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#q-learning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Q-Learning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#model-based-rl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model-Based RL
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/Taoger-Xu/note/edit/master/docs/course/cs224r/lecture/methods.md" title="编辑此页" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"></path></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/Taoger-Xu/note/raw/master/docs/course/cs224r/lecture/methods.md" title="查看本页的源代码" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"></path></svg>
+    </a>
+  
+
+
+<h1 id="02-policy-value-model">02 · Policy, Value &amp; Model<a class="headerlink" href="#02-policy-value-model" title="Anchor link to this section for reference">¶</a></h1>
+<h2 id="policy-gradient">Policy Gradient<a class="headerlink" href="#policy-gradient" title="Anchor link to this section for reference">¶</a></h2>
+<p>课程资料 · <a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf">Stanford CS224R Spring 2026 · Policy Gradients</a></p>
+<p>上一节课我们学习了 Imitation Learning，其核心是通过专家提供的动作标签，将决策问题转化为 Supervised Learning。</p>
+<p>但是，如果我们没有专家数据，或者希望模型的能力超越专家，该怎么办？</p>
+<p>假设现在有一个机器人，我们不知道如何控制它的每个关节才能行走，但是能够测量它向前行走的距离。</p>
+<p>类似地，对于 LLM，我们不知道一道数学题的最佳推理过程，但是能够验证最终答案是否正确。</p>
+<p><strong>如果只有 Reward，没有正确的 Action Label，如何直接优化 Policy？</strong></p>
+<p>这就是本节课要解决的核心问题。</p>
+<hr>
+<h3 id="0-roadmap">0. Roadmap<a class="headerlink" href="#0-roadmap" title="Anchor link to this section for reference">¶</a></h3>
+<p>整节课可以归纳为一条非常清晰的演进路线。</p>
+<pre class="mermaid"><code>flowchart TD
+    A[Imitation Learning] --&gt; B[没有 Expert Action]
+    B --&gt; C[Maximize Expected Return]
+    C --&gt; D[Policy Gradient]
+
+    D --&gt; E[Log-Derivative Trick]
+    E --&gt; F[REINFORCE]
+
+    F --&gt; G[High Variance]
+    F --&gt; H[Low Sample Efficiency]
+
+    G --&gt; I[Causality]
+    I --&gt; J[Reward-to-Go]
+    G --&gt; K[Baseline]
+    K --&gt; L[Advantage]
+
+    H --&gt; M[Off-Policy Learning]
+    M --&gt; N[Importance Sampling]
+    N --&gt; O[Policy Ratio]
+    O --&gt; P[Policy Constraint]
+
+    J --&gt; Q[Actor-Critic]
+    L --&gt; Q
+    Q --&gt; R[PPO]
+    P --&gt; R
+
+    style A fill:#285477,color:#fff
+    style D fill:#285477,color:#fff
+    style F fill:#285477,color:#fff
+    style G fill:#875622,color:#fff
+    style H fill:#875622,color:#fff
+    style Q fill:#246347,color:#fff
+    style R fill:#246347,color:#fff</code></pre>
+<table>
+<thead>
+<tr>
+<th>Slides</th>
+<th>内容</th>
+<th>核心问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=3">3–5</a></td>
+<td>From IL to RL</td>
+<td>为什么需要 RL？</td>
+</tr>
+<tr>
+<td><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=6">6–8</a></td>
+<td>Online RL</td>
+<td>如何利用自身采样的数据学习？</td>
+</tr>
+<tr>
+<td><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=9">9–12</a></td>
+<td>Policy Gradient</td>
+<td>如何对期望奖励求导？</td>
+</tr>
+<tr>
+<td><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=13">13–15</a></td>
+<td>Reward-to-Go</td>
+<td>如何避免过去的奖励干扰当前决策？</td>
+</tr>
+<tr>
+<td><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=16">16–18</a></td>
+<td>Baseline</td>
+<td>如何降低梯度方差？</td>
+</tr>
+<tr>
+<td><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=19">19–20</a></td>
+<td>Implementation</td>
+<td>如何使用 Autograd 实现？</td>
+</tr>
+<tr>
+<td><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=21">21–23</a></td>
+<td>Importance Sampling</td>
+<td>如何复用旧策略生成的数据？</td>
+</tr>
+<tr>
+<td><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=24">24–26</a></td>
+<td>Off-Policy PG</td>
+<td>为什么需要限制 Policy 更新幅度？</td>
+</tr>
+<tr>
+<td><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=27">27–29</a></td>
+<td>Summary</td>
+<td>如何引出 Actor-Critic 和 PPO？</td>
+</tr>
+</tbody>
+</table>
+<p>其中，<strong>本节课最重要的是三个问题：如何求梯度、如何降低方差、如何复用数据。</strong></p>
+<hr>
+<h3 id="1-from-imitation-learning-to-reinforcement-learning">1. From Imitation Learning to Reinforcement Learning<a class="headerlink" href="#1-from-imitation-learning-to-reinforcement-learning" title="Anchor link to this section for reference">¶</a></h3>
+<h4 id="11-behavior-cloning">1.1 回顾 Behavior Cloning<a class="headerlink" href="#11-behavior-cloning" title="Anchor link to this section for reference">¶</a></h4>
+<p>上一节课中，我们拥有专家数据：</p>
+<div class="arithmatex">\[
+\mathcal D_E=\{(s_i,a_i)\}_{i=1}^{N}
+\]</div>
+<p>通过 Maximum Likelihood Estimation 优化：</p>
+<div class="arithmatex">\[
+J_{BC}(\theta)
+=
+\mathbb E_{(s,a)\sim\mathcal D_E}
+[\log\pi_\theta(a|s)]
+\]</div>
+<p>其梯度为：</p>
+<div class="arithmatex">\[
+\nabla_\theta J_{BC}(\theta)
+=
+\mathbb E_{\mathcal D_E}
+[\nabla_\theta\log\pi_\theta(a|s)]
+\]</div>
+<p>对于每个专家动作，我们都希望提高它出现的概率。</p>
+<p>但是 BC 存在一些限制：</p>
+<ul>
+<li>依赖高质量 Expert Demonstrations。</li>
+<li>存在 Distribution Shift。</li>
+<li>缺乏直接优化任务目标的机制。</li>
+<li>很难仅通过模仿实现持续的自我改进。</li>
+</ul>
+<p>现在，我们希望让模型自己探索，并根据任务完成情况进行学习。</p>
+<h4 id="12-online-rl">1.2 Online RL<a class="headerlink" href="#12-online-rl" title="Anchor link to this section for reference">¶</a></h4>
+<p>假设我们拥有一个初始化的 Policy：</p>
+<div class="arithmatex">\[
+\pi_\theta(a|s)
+\]</div>
+<p>初始化可以来自：</p>
+<ul>
+<li>Random Initialization</li>
+<li>Behavior Cloning</li>
+<li>SFT</li>
+<li>Hand-crafted Policy</li>
+</ul>
+<p>接下来进行循环。</p>
+<pre class="mermaid"><code>flowchart LR
+    A[Initialize Policy] --&gt; B[Rollout]
+    B --&gt; C[Collect Trajectories]
+    C --&gt; D[Compute Reward]
+    D --&gt; E[Update Policy]
+    E --&gt; B
+
+    style B fill:#285477,color:#fff
+    style D fill:#875622,color:#fff
+    style E fill:#246347,color:#fff</code></pre>
+<p>这实际上就是目前大部分 LLM Online RL 框架的基本执行流程。</p>
+<p>现在的问题是，<strong>获得 Reward 之后，如何将这个标量反馈转化为模型参数的梯度？</strong></p>
+<hr>
+<h3 id="2-policy-gradient">2. Policy Gradient<a class="headerlink" href="#2-policy-gradient" title="Anchor link to this section for reference">¶</a></h3>
+<p>这是整个 Lecture 最核心的数学推导，对应 Slides 9–12。</p>
+<h4 id="21">2.1 定义优化目标<a class="headerlink" href="#21" title="Anchor link to this section for reference">¶</a></h4>
+<p>沿用课件的下标，<span class="arithmatex">\(r_t\)</span> 表示执行 <span class="arithmatex">\(a_t\)</span> 后获得的奖励。下一节 Actor-Critic 采用 <span class="arithmatex">\(r_{t+1}\)</span> 表示同一次反馈。</p>
+<p>给定一条 Trajectory：</p>
+<div class="arithmatex">\[
+\tau=(s_1,a_1,s_2,a_2,\ldots,s_T,a_T)
+\]</div>
+<p>定义整条轨迹的 Return：</p>
+<div class="arithmatex">\[
+R(\tau)=\sum_{t=1}^{T}r(s_t,a_t)
+\]</div>
+<p>为了与课件保持一致，这里暂时令 <span class="arithmatex">\(\gamma=1\)</span>，考虑有限长度的 Episode。</p>
+<p>我们希望：</p>
+<div class="arithmatex">\[
+\boxed{
+J(\theta)=
+\mathbb E_{\tau\sim p_\theta(\tau)}
+[R(\tau)]
+}
+\]</div>
+<p>通过 Gradient Ascent 更新参数：</p>
+<div class="arithmatex">\[
+\theta\leftarrow
+\theta+\alpha\nabla_\theta J(\theta)
+\]</div>
+<p>所以，剩下的问题就是如何计算：</p>
+<div class="arithmatex">\[
+\nabla_\theta
+\mathbb E_{\tau\sim p_\theta(\tau)}
+[R(\tau)]
+\]</div>
+<hr>
+<h4 id="22-backpropagation">2.2 为什么不能直接使用 Backpropagation？<a class="headerlink" href="#22-backpropagation" title="Anchor link to this section for reference">¶</a></h4>
+<p>考虑如下计算过程：</p>
+<pre class="mermaid"><code>flowchart LR
+    A[Parameters θ] --&gt; B[Policy Network]
+    B --&gt; C[Sample Action]
+    C --&gt; D[Environment]
+    D --&gt; E[Next State]
+    E --&gt; F[Reward]
+
+    style B fill:#246347,color:#fff
+    style C fill:#943737,color:#fff
+    style D fill:#943737,color:#fff
+    style F fill:#875622,color:#fff</code></pre>
+<p>普通 Supervised Learning 的计算图通常是：</p>
+<div class="arithmatex">\[
+\theta\rightarrow f_\theta(x)
+\rightarrow\mathcal L
+\]</div>
+<p>可以通过 Chain Rule 进行反向传播。</p>
+<p>但是 RL 中存在两个问题：</p>
+<h5 id="sampling">问题一：Sampling<a class="headerlink" href="#sampling" title="Anchor link to this section for reference">¶</a></h5>
+<p>对于离散动作：</p>
+<div class="arithmatex">\[
+a_t\sim\pi_\theta(\cdot|s_t)
+\]</div>
+<p>例如 LLM 从 Vocabulary 中采样一个 Token。</p>
+<p>离散采样操作无法直接进行普通的路径求导。</p>
+<h5 id="environment">问题二：Environment<a class="headerlink" href="#environment" title="Anchor link to this section for reference">¶</a></h5>
+<p>环境可能是：</p>
+<ul>
+<li>真实世界的机器人。</li>
+<li>搜索引擎。</li>
+<li>Python Interpreter。</li>
+<li>数学答案验证器。</li>
+<li>外部 API。</li>
+</ul>
+<p>这些环境通常不可微，甚至不知道其内部实现。</p>
+<p>因此，无法直接通过环境对模型参数进行反向传播。</p>
+<p>那么，能否绕过对环境和采样操作的求导？</p>
+<hr>
+<h4 id="23-log-derivative-trick">2.3 Log-Derivative Trick<a class="headerlink" href="#23-log-derivative-trick" title="Anchor link to this section for reference">¶</a></h4>
+<p>首先将期望展开：</p>
+<div class="arithmatex">\[
+J(\theta)
+=
+\int p_\theta(\tau)R(\tau)d\tau
+\]</div>
+<p>对参数求导：</p>
+<div class="arithmatex">\[
+\nabla_\theta J(\theta)
+=
+\int\nabla_\theta p_\theta(\tau)
+R(\tau)d\tau
+\]</div>
+<p>这里假设 Reward 没有对 <span class="arithmatex">\(\theta\)</span> 的显式依赖，并满足交换求导与积分的条件。</p>
+<p>根据对数求导公式：</p>
+<div class="arithmatex">\[
+\nabla_\theta\log p_\theta(\tau)
+=
+\frac{\nabla_\theta p_\theta(\tau)}
+{p_\theta(\tau)}
+\]</div>
+<p>移项得到：</p>
+<div class="arithmatex">\[
+\boxed{
+\nabla_\theta p_\theta(\tau)
+=
+p_\theta(\tau)
+\nabla_\theta\log p_\theta(\tau)
+}
+\]</div>
+<p>这就是 <strong>Log-Derivative Trick</strong>，也称为 Likelihood Ratio Trick 或 Score Function Estimator。</p>
+<p>代入原式：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\nabla_\theta J(\theta)
+&amp;=
+\int p_\theta(\tau)
+\nabla_\theta\log p_\theta(\tau)
+R(\tau)d\tau\\
+&amp;=
+\mathbb E_{\tau\sim p_\theta}
+\left[
+\nabla_\theta\log p_\theta(\tau)
+R(\tau)
+\right]
+\end{aligned}
+\]</div>
+<p>得到：</p>
+<div class="arithmatex">\[
+\boxed{
+\nabla_\theta J(\theta)
+=
+\mathbb E_{\tau\sim p_\theta}
+[R(\tau)\nabla_\theta\log p_\theta(\tau)]
+}
+\]</div>
+<p>这一步非常关键。</p>
+<p>我们已经将对期望奖励的求导，转化为对轨迹 Log Probability 的求导。</p>
+<p>Reward 可以直接作为一个数值参与运算，无需对 Reward 本身求导。</p>
+<hr>
+<h4 id="24-environment">2.4 为什么可以消除 Environment？<a class="headerlink" href="#24-environment" title="Anchor link to this section for reference">¶</a></h4>
+<p>根据 MDP 的 Markov Property：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+p_\theta(\tau)
+=&amp;\ \rho_0(s_1)\\
+&amp;\cdot\prod_{t=1}^{T}
+\pi_\theta(a_t|s_t)\\
+&amp;\cdot\prod_{t=1}^{T-1}
+P(s_{t+1}|s_t,a_t)
+\end{aligned}
+\]</div>
+<p>整条轨迹的概率由三个部分组成。</p>
+<table>
+<thead>
+<tr>
+<th>部分</th>
+<th>含义</th>
+<th>是否显式依赖 <span class="arithmatex">\(\theta\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\rho_0(s_1)\)</span></td>
+<td>Initial State Distribution</td>
+<td>否</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\pi_\theta(a_t\mid s_t)\)</span></td>
+<td>Policy</td>
+<td>是</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(P(s_{t+1}\mid s_t,a_t)\)</span></td>
+<td>Environment Dynamics</td>
+<td>否</td>
+</tr>
+</tbody>
+</table>
+<p>取 Log：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\log p_\theta(\tau)
+=&amp;\log\rho_0(s_1)\\
+&amp;+\sum_{t=1}^{T}
+\log\pi_\theta(a_t|s_t)\\
+&amp;+\sum_{t=1}^{T-1}
+\log P(s_{t+1}|s_t,a_t)
+\end{aligned}
+\]</div>
+<p>对 <span class="arithmatex">\(\theta\)</span> 求导：</p>
+<div class="arithmatex">\[
+\boxed{
+\nabla_\theta\log p_\theta(\tau)
+=
+\sum_{t=1}^{T}
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+}
+\]</div>
+<p><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=10"><img alt="轨迹概率取对数后，初始状态和环境转移项的梯度为零" src="../../assets/policy-gradient/slide-10.png"></a></p>
+<p><em>Slide 10 · 看红线划去的两项。固定一条轨迹后，初始状态分布和环境转移都不含策略参数。</em></p>
+<p>因为环境转移概率和初始状态分布均不显式依赖 Policy 参数，所以对应梯度为零。</p>
+<p>注意，环境仍会通过采样得到的状态和奖励影响梯度估计。</p>
+<p>最终得到：</p>
+<div class="arithmatex">\[
+\boxed{
+\nabla_\theta J(\theta)
+=
+\mathbb E_{\tau\sim p_\theta}
+\left[
+\sum_{t=1}^{T}
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+R(\tau)
+\right]
+}
+\]</div>
+<p>这就是最基础的 Policy Gradient。</p>
+<p><strong>即使环境完全不可微，只要能从环境获得 Reward，并计算 Policy 的 Log Probability，就可以优化 Policy。</strong></p>
+<hr>
+<h3 id="3-reinforce">3. REINFORCE<a class="headerlink" href="#3-reinforce" title="Anchor link to this section for reference">¶</a></h3>
+<h4 id="31">3.1 如何计算这个期望？<a class="headerlink" href="#31" title="Anchor link to this section for reference">¶</a></h4>
+<p>真实的轨迹分布非常复杂，通常无法枚举所有可能的轨迹。</p>
+<p>因此采用 Monte Carlo Estimation。</p>
+<p>使用当前 Policy 采样 <span class="arithmatex">\(N\)</span> 条轨迹：</p>
+<div class="arithmatex">\[
+\tau_1,\tau_2,\ldots,\tau_N
+\sim p_\theta(\tau)
+\]</div>
+<p>那么：</p>
+<div class="arithmatex">\[
+\boxed{
+\nabla_\theta J(\theta)
+\approx
+\frac{1}{N}
+\sum_{i=1}^{N}
+\sum_{t=1}^{T_i}
+\nabla_\theta
+\log\pi_\theta(a_{i,t}|s_{i,t})
+R(\tau_i)
+}
+\]</div>
+<p>这就是经典的 REINFORCE Algorithm。</p>
+<h5 id="full-algorithm">Full Algorithm<a class="headerlink" href="#full-algorithm" title="Anchor link to this section for reference">¶</a></h5>
+<div class="language-text highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1"> 1</a></span>
+<span class="normal"><a href="#__codelineno-0-2"> 2</a></span>
+<span class="normal"><a href="#__codelineno-0-3"> 3</a></span>
+<span class="normal"><a href="#__codelineno-0-4"> 4</a></span>
+<span class="normal"><a href="#__codelineno-0-5"> 5</a></span>
+<span class="normal"><a href="#__codelineno-0-6"> 6</a></span>
+<span class="normal"><a href="#__codelineno-0-7"> 7</a></span>
+<span class="normal"><a href="#__codelineno-0-8"> 8</a></span>
+<span class="normal"><a href="#__codelineno-0-9"> 9</a></span>
+<span class="normal"><a href="#__codelineno-0-10">10</a></span>
+<span class="normal"><a href="#__codelineno-0-11">11</a></span>
+<span class="normal"><a href="#__codelineno-0-12">12</a></span>
+<span class="normal"><a href="#__codelineno-0-13">13</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1"></a>Initialize Policy πθ
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3"></a>for each iteration:
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4"></a>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5"></a>    1. Sample N trajectories using πθ
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6"></a>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7"></a>    2. Compute return R(τi)
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8"></a>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9"></a>    3. Compute policy gradient
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10"></a>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11"></a>    4. Update θ ← θ + α∇J(θ)
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12"></a>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13"></a>    5. Collect new trajectories
+</span></code></pre></div></td></tr></tbody></table></div>
+<hr>
+<h4 id="32-policy-gradient-behavior-cloning">3.2 Policy Gradient 与 Behavior Cloning 的关系<a class="headerlink" href="#32-policy-gradient-behavior-cloning" title="Anchor link to this section for reference">¶</a></h4>
+<p>这是 Slides 8 和 12 想让我们建立的直觉。</p>
+<h5 id="behavior-cloning">Behavior Cloning<a class="headerlink" href="#behavior-cloning" title="Anchor link to this section for reference">¶</a></h5>
+<div class="arithmatex">\[
+\nabla_\theta J_{BC}
+=
+\mathbb E_{\mathcal D_E}
+\left[
+\sum_t
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+\right]
+\]</div>
+<h5 id="policy-gradient_1">Policy Gradient<a class="headerlink" href="#policy-gradient_1" title="Anchor link to this section for reference">¶</a></h5>
+<div class="arithmatex">\[
+\nabla_\theta J_{PG}
+=
+\mathbb E_{\tau\sim p_\theta}
+\left[
+\sum_t
+\underbrace{R(\tau)}_{\text{Weight}}
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+\right]
+\]</div>
+<p>两者具有非常相似的梯度形式。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Behavior Cloning</th>
+<th>REINFORCE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据来源</td>
+<td>Expert Policy</td>
+<td>Current Policy</td>
+</tr>
+<tr>
+<td>监督信号</td>
+<td>Expert Action</td>
+<td>Reward</td>
+</tr>
+<tr>
+<td>Weight</td>
+<td>1</td>
+<td>Return</td>
+</tr>
+<tr>
+<td>训练方式</td>
+<td>Offline</td>
+<td>On-Policy</td>
+</tr>
+<tr>
+<td>负权重</td>
+<td>通常没有</td>
+<td>可以存在</td>
+</tr>
+</tbody>
+</table>
+<p>从梯度形式上理解：</p>
+<p><strong>Policy Gradient 可以看作在自身采样的数据上进行 Reward-Weighted Maximum Likelihood 更新。</strong></p>
+<hr>
+<h4 id="33-reward">3.3 正负 Reward 如何影响模型？<a class="headerlink" href="#33-reward" title="Anchor link to this section for reference">¶</a></h4>
+<p>假设一个问题采样了四条 Response。</p>
+<table>
+<thead>
+<tr>
+<th>Response</th>
+<th style="text-align: right;">Reward</th>
+<th>直接更新方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td style="text-align: right;">+2</td>
+<td>提高对应动作的概率</td>
+</tr>
+<tr>
+<td>B</td>
+<td style="text-align: right;">+1</td>
+<td>提高对应动作的概率</td>
+</tr>
+<tr>
+<td>C</td>
+<td style="text-align: right;">0</td>
+<td>不产生直接梯度</td>
+</tr>
+<tr>
+<td>D</td>
+<td style="text-align: right;">-1</td>
+<td>降低对应动作的概率</td>
+</tr>
+</tbody>
+</table>
+<p>对于单个样本：</p>
+<div class="arithmatex">\[
+g=R(\tau)\nabla_\theta\log\pi_\theta(a|s)
+\]</div>
+<p>当 <span class="arithmatex">\(R&gt;0\)</span> 时，沿着增大 Log Probability 的方向更新。</p>
+<p>当 <span class="arithmatex">\(R&lt;0\)</span> 时，沿着减小 Log Probability 的方向更新。</p>
+<p>实际参数由所有样本共享，最终更新还会受到其他样本梯度的影响。</p>
+<hr>
+<h3 id="4-reinforce-high-variance">4. 为什么 REINFORCE 存在 High Variance？<a class="headerlink" href="#4-reinforce-high-variance" title="Anchor link to this section for reference">¶</a></h3>
+<p>这是 Slides 13–18 的主要内容。</p>
+<p>课件采用了 Humanoid Walking 的例子。</p>
+<p>假设 Reward 是机器人的前进速度。</p>
+<table>
+<thead>
+<tr>
+<th>Trajectory</th>
+<th>行为</th>
+<th style="text-align: right;">Return（示例）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\tau_1\)</span></td>
+<td>向前摔倒</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\tau_2\)</span></td>
+<td>向后摔倒</td>
+<td style="text-align: right;">-1</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\tau_3\)</span></td>
+<td>缓慢行走</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\tau_4\)</span></td>
+<td>正常奔跑</td>
+<td style="text-align: right;">8</td>
+</tr>
+</tbody>
+</table>
+<p>最基础的 REINFORCE 存在两个问题：</p>
+<ol>
+<li>整条轨迹中的所有动作共享相同的 Return。</li>
+<li>即使是表现较差的动作，只要总 Return 为正，也可能得到正向更新。</li>
+</ol>
+<p>例如机器人先后退一步，随后快速向前奔跑。</p>
+<div class="language-text highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-1-1">1</a></span>
+<span class="normal"><a href="#__codelineno-1-2">2</a></span>
+<span class="normal"><a href="#__codelineno-1-3">3</a></span>
+<span class="normal"><a href="#__codelineno-1-4">4</a></span>
+<span class="normal"><a href="#__codelineno-1-5">5</a></span>
+<span class="normal"><a href="#__codelineno-1-6">6</a></span>
+<span class="normal"><a href="#__codelineno-1-7">7</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1"></a>Time       t1      t2      t3      t4
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3"></a>Action     后退     前进     前进     前进
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4"></a>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5"></a>Reward     -2      +2      +3      +4
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6"></a>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7"></a>Return              7
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>普通 REINFORCE 给所有动作分配的权重都是 7。</p>
+<p>显然，这种 Credit Assignment 比较粗糙。</p>
+<p>因此需要考虑两个改进：</p>
+<ul>
+<li>Causality</li>
+<li>Baseline</li>
+</ul>
+<hr>
+<h3 id="5-causality-reward-to-go">5. Causality &amp; Reward-to-Go<a class="headerlink" href="#5-causality-reward-to-go" title="Anchor link to this section for reference">¶</a></h3>
+<h4 id="51-reward">5.1 为什么可以去掉过去的 Reward？<a class="headerlink" href="#51-reward" title="Anchor link to this section for reference">¶</a></h4>
+<p>假设：</p>
+<div class="arithmatex">\[
+R(\tau)=r_1+r_2+\cdots+r_T
+\]</div>
+<p>对于时刻 <span class="arithmatex">\(t\)</span> 的动作 <span class="arithmatex">\(a_t\)</span>，它最多只能影响当前及未来的 Reward。</p>
+<div class="language-text highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-2-1">1</a></span>
+<span class="normal"><a href="#__codelineno-2-2">2</a></span>
+<span class="normal"><a href="#__codelineno-2-3">3</a></span>
+<span class="normal"><a href="#__codelineno-2-4">4</a></span>
+<span class="normal"><a href="#__codelineno-2-5">5</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1"></a>r1    r2    r3    r4    r5    r6
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2"></a>             ↑
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3"></a>             a3
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5"></a>──── Past ───┆──── Future ──────
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>当前动作无法改变已经发生的事情。</p>
+<p>因此，过去奖励对当前梯度估计的贡献在期望下为零。</p>
+<p>将 Return 拆开：</p>
+<div class="arithmatex">\[
+R(\tau)
+=
+\underbrace{\sum_{k=1}^{t-1}r_k}_{Past}
++
+\underbrace{\sum_{k=t}^{T}r_k}_{Future}
+\]</div>
+<p>定义：</p>
+<div class="arithmatex">\[
+\boxed{
+G_t=\sum_{k=t}^{T}r_k
+}
+\]</div>
+<p>这就是 Reward-to-Go。</p>
+<hr>
+<h4 id="52">5.2 数学证明<a class="headerlink" href="#52" title="Anchor link to this section for reference">¶</a></h4>
+<p>首先证明一个非常重要的性质：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+&amp;\mathbb E_{a\sim\pi_\theta(\cdot|s)}
+[\nabla_\theta\log\pi_\theta(a|s)]\\
+=&amp;\sum_a
+\pi_\theta(a|s)
+\nabla_\theta\log\pi_\theta(a|s)\\
+=&amp;\sum_a\nabla_\theta\pi_\theta(a|s)\\
+=&amp;\nabla_\theta\sum_a\pi_\theta(a|s)\\
+=&amp;\nabla_\theta 1\\
+=&amp;0
+\end{aligned}
+\]</div>
+<p>即：</p>
+<div class="arithmatex">\[
+\boxed{
+\mathbb E_{a\sim\pi_\theta}
+[\nabla_\theta\log\pi_\theta(a|s)]=0
+}
+\]</div>
+<p>这被称为 Score Function 的零均值性质。</p>
+<p>给定当前动作采样之前的历史 <span class="arithmatex">\(h_t\)</span>，过去的 Reward 已经确定。</p>
+<p>因此：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+&amp;\mathbb E\left[
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+\sum_{k=1}^{t-1}r_k
+\mid h_t
+\right]\\
+=&amp;
+\left(\sum_{k=1}^{t-1}r_k\right)
+\mathbb E_{a_t\sim\pi_\theta}
+[\nabla_\theta\log\pi_\theta(a_t|s_t)]\\
+=&amp;0
+\end{aligned}
+\]</div>
+<p>所以可以从原始 Policy Gradient 中移除过去的 Reward，而不改变梯度期望。</p>
+<p>最终得到：</p>
+<div class="arithmatex">\[
+\boxed{
+\nabla_\theta J(\theta)
+=
+\mathbb E
+\left[
+\sum_{t=1}^{T}
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+G_t
+\right]
+}
+\]</div>
+<hr>
+<h4 id="53">5.3 直观理解<a class="headerlink" href="#53" title="Anchor link to this section for reference">¶</a></h4>
+<p>假设一条轨迹：</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th style="text-align: right;"><span class="arithmatex">\(r_t\)</span></th>
+<th style="text-align: right;">REINFORCE</th>
+<th style="text-align: right;">Reward-to-Go</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align: right;">-4</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">-2</td>
+</tr>
+<tr>
+<td>4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=14"><img alt="机器人行走示例中，求和起点从轨迹开头移到当前动作" src="../../assets/policy-gradient/slide-14.png"></a></p>
+<p><em>Slide 14 · 两行公式只改了内层求和的起点。第 3 步的权重从 6 变成 −2。</em></p>
+<p>可以看到，第三步虽然整条轨迹的 Return 为正，但从这一步开始的未来收益为负。</p>
+<p>Reward-to-Go 能够排除过去奖励造成的干扰，通常可以降低方差。</p>
+<p>不过，它仍然没有完全解决 Credit Assignment 问题，因为未来的收益也受到后续动作和环境随机性的影响。</p>
+<h5 id="llm">对于 LLM 呢？<a class="headerlink" href="#llm" title="Anchor link to this section for reference">¶</a></h5>
+<p>如果只有最终答案 Reward：</p>
+<div class="arithmatex">\[
+r_1=r_2=\cdots=r_{T-1}=0
+\]</div>
+<div class="arithmatex">\[
+r_T=R
+\]</div>
+<p>那么：</p>
+<div class="arithmatex">\[
+G_1=G_2=\cdots=G_T=R
+\]</div>
+<p>这意味着在仅有 Terminal Reward 且 <span class="arithmatex">\(\gamma=1\)</span> 的情况下，Reward-to-Go 与原始 REINFORCE 完全相同。</p>
+<p><strong>这也是为什么 LLM 的 Token-Level Credit Assignment 比较困难。</strong></p>
+<hr>
+<h3 id="6-baseline">6. Baseline<a class="headerlink" href="#6-baseline" title="Anchor link to this section for reference">¶</a></h3>
+<h4 id="61-baseline">6.1 为什么需要 Baseline？<a class="headerlink" href="#61-baseline" title="Anchor link to this section for reference">¶</a></h4>
+<p>考虑课件中机器人行走的例子。</p>
+<p>假设我们采样四条轨迹：</p>
+<table>
+<thead>
+<tr>
+<th>Trajectory</th>
+<th>行为</th>
+<th style="text-align: right;">Return</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(\tau_1\)</span></td>
+<td>向前摔倒</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\tau_2\)</span></td>
+<td>蹒跚前进</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\tau_3\)</span></td>
+<td>正常行走</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\tau_4\)</span></td>
+<td>快速奔跑</td>
+<td style="text-align: right;">8</td>
+</tr>
+</tbody>
+</table>
+<p>所有 Return 均为正。</p>
+<p>如果直接使用 REINFORCE，四条轨迹都获得正权重。</p>
+<p>但我们真正关心的是：</p>
+<p><strong>当前的行为相比正常水平，究竟好多少？</strong></p>
+<p>因此，引入 Baseline。</p>
+<p>假设参考平均收益为：</p>
+<div class="arithmatex">\[
+b=4
+\]</div>
+<p>定义相对收益：</p>
+<div class="arithmatex">\[
+\hat A=G-b
+\]</div>
+<table>
+<thead>
+<tr>
+<th>Trajectory</th>
+<th style="text-align: right;">Return</th>
+<th style="text-align: right;">Baseline</th>
+<th style="text-align: right;">Relative Return</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>向前摔倒</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">-3</td>
+</tr>
+<tr>
+<td>蹒跚前进</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">-2</td>
+</tr>
+<tr>
+<td>正常行走</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">+1</td>
+</tr>
+<tr>
+<td>快速奔跑</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">+4</td>
+</tr>
+</tbody>
+</table>
+<p>这样，即使绝对 Reward 为正，表现低于平均水平的行为也会得到负权重。</p>
+<hr>
+<p><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=17"><img alt="减去固定基线后，低于参考水平的行为得到负权重" src="../../assets/policy-gradient/slide-17.png"></a></p>
+<p><em>Slide 17 · 减去常数可以改变单条样本的更新方向，同时保持期望梯度不变。</em></p>
+<h4 id="62-baseline">6.2 减去什么样的 Baseline 不改变期望梯度？<a class="headerlink" href="#62-baseline" title="Anchor link to this section for reference">¶</a></h4>
+<p>根据上一节证明的性质：</p>
+<div class="arithmatex">\[
+\mathbb E_{a\sim\pi_\theta}
+[\nabla_\theta\log\pi_\theta(a|s)]=0
+\]</div>
+<p>对于不依赖当前采样动作的 Baseline <span class="arithmatex">\(b(s)\)</span>：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+&amp;\mathbb E_{a\sim\pi_\theta}
+[\nabla_\theta\log\pi_\theta(a|s)b(s)]\\
+=&amp;b(s)
+\mathbb E_{a\sim\pi_\theta}
+[\nabla_\theta\log\pi_\theta(a|s)]\\
+=&amp;0
+\end{aligned}
+\]</div>
+<p>因此：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\nabla_\theta J(\theta)
+&amp;=
+\mathbb E\left[
+\sum_t
+\nabla_\theta\log\pi_\theta(a_t|s_t)G_t
+\right]\\
+&amp;=
+\mathbb E\left[
+\sum_t
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+(G_t-b(s_t))
+\right]
+\end{aligned}
+\]</div>
+<p>最终：</p>
+<div class="arithmatex">\[
+\boxed{
+\nabla_\theta J(\theta)
+=
+\mathbb E
+\left[
+\sum_t
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+(G_t-b(s_t))
+\right]
+}
+\]</div>
+<p>合适的 Baseline 可以降低方差，同时保持梯度估计无偏。</p>
+<p>需要注意：</p>
+<ul>
+<li>Baseline 可以依赖 State。</li>
+<li>在上述证明下，Baseline 不能依赖当前采样的 Action。</li>
+<li>在 Actor Loss 中，需要阻断 Baseline 的梯度传播。</li>
+<li>直接使用包含当前样本的 Batch Mean 会引入有限样本偏差，不能完全套用上述证明。</li>
+</ul>
+<hr>
+<h4 id="63-baseline">6.3 如何选择更好的 Baseline？<a class="headerlink" href="#63-baseline" title="Anchor link to this section for reference">¶</a></h4>
+<p>使用一个全局常量存在问题。</p>
+<p>例如，对 LLM 而言：</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th style="text-align: right;">平均正确率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>简单加法</td>
+<td style="text-align: right;">99%</td>
+</tr>
+<tr>
+<td>高中数学</td>
+<td style="text-align: right;">70%</td>
+</tr>
+<tr>
+<td>竞赛数学</td>
+<td style="text-align: right;">10%</td>
+</tr>
+</tbody>
+</table>
+<p>如果全部使用统一的 Baseline，就忽略了不同问题本身的难度。</p>
+<p>更自然的选择是：</p>
+<div class="arithmatex">\[
+\boxed{
+V^\pi(s_t)
+=
+\mathbb E_{\pi}[G_t|s_t]
+}
+\]</div>
+<p>即在当前状态下，按照当前策略执行，预期能够获得多少 Return。</p>
+<p>于是：</p>
+<div class="arithmatex">\[
+\hat A_t=G_t-V^\pi(s_t)
+\]</div>
+<p>进一步定义：</p>
+<div class="arithmatex">\[
+Q^\pi(s_t,a_t)
+=
+\mathbb E_\pi[G_t|s_t,a_t]
+\]</div>
+<p>得到 Advantage Function：</p>
+<div class="arithmatex">\[
+\boxed{
+A^\pi(s_t,a_t)
+=
+Q^\pi(s_t,a_t)-V^\pi(s_t)
+}
+\]</div>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(V^\pi(s)\)</span></td>
+<td>当前状态的预期收益</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(Q^\pi(s,a)\)</span></td>
+<td>当前状态选择特定动作后的预期收益</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(A^\pi(s,a)\)</span></td>
+<td>该动作相比当前策略平均水平好多少</td>
+</tr>
+</tbody>
+</table>
+<p>这样便自然引出了 Actor-Critic。</p>
+<pre class="mermaid"><code>flowchart TD
+    S[State] --&gt; A[Actor]
+    S --&gt; C[Critic]
+
+    A --&gt; P[Action Distribution]
+    P --&gt; R[Rollout Return]
+
+    C --&gt; V[State Value]
+
+    R --&gt; D[Advantage]
+    V --&gt; D
+
+    D --&gt; U[Update Actor]
+
+    style A fill:#285477,color:#fff
+    style C fill:#875622,color:#fff
+    style D fill:#246347,color:#fff</code></pre>
+<p>这里额外补充一个细节，<span class="arithmatex">\(V^\pi(s)\)</span> 是实践中常用的 Baseline，但严格意义下不一定是使梯度方差最小的 Baseline。</p>
+<hr>
+<h3 id="7-autograd-policy-gradient">7. 如何使用 Autograd 实现 Policy Gradient？<a class="headerlink" href="#7-autograd-policy-gradient" title="Anchor link to this section for reference">¶</a></h3>
+<p>对应 Slide 19，这一部分对理解 PPO、GRPO 的代码非常重要。</p>
+<h4 id="71-reward">7.1 能否直接对 Reward 求导？<a class="headerlink" href="#71-reward" title="Anchor link to this section for reference">¶</a></h4>
+<p>假设直接写：</p>
+<div class="language-python highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-3-1">1</a></span>
+<span class="normal"><a href="#__codelineno-3-2">2</a></span>
+<span class="normal"><a href="#__codelineno-3-3">3</a></span>
+<span class="normal"><a href="#__codelineno-3-4">4</a></span>
+<span class="normal"><a href="#__codelineno-3-5">5</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1"></a><span class="n">reward</span> <span class="o">=</span> <span class="n">environment</span><span class="p">(</span><span class="n">response</span><span class="p">)</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3"></a><span class="n">loss</span> <span class="o">=</span> <span class="o">-</span><span class="n">reward</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4"></a>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5"></a><span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>通常无法工作。</p>
+<p>因为 Reward 与模型参数之间缺少可微计算路径。</p>
+<p>我们真正需要的是：</p>
+<div class="arithmatex">\[
+\nabla_\theta J(\theta)
+=
+\mathbb E
+\left[
+\sum_t
+A_t\nabla_\theta\log\pi_\theta(a_t|s_t)
+\right]
+\]</div>
+<p>因此，可以构造一个 Surrogate Loss，使得它的梯度恰好等于我们需要的梯度估计的负数。</p>
+<hr>
+<h4 id="72-surrogate-loss">7.2 Surrogate Loss<a class="headerlink" href="#72-surrogate-loss" title="Anchor link to this section for reference">¶</a></h4>
+<p>定义：</p>
+<div class="arithmatex">\[
+\boxed{
+\mathcal L_{PG}
+=
+-\frac{1}{N}
+\sum_{i=1}^{N}
+\sum_{t=1}^{T_i}
+\log\pi_\theta(a_{i,t}|s_{i,t})
+\operatorname{sg}(\hat A_{i,t})
+}
+\]</div>
+<p>其中 <span class="arithmatex">\(\operatorname{sg}\)</span> 表示 Stop Gradient。</p>
+<p>对它求导：</p>
+<div class="arithmatex">\[
+\nabla_\theta\mathcal L_{PG}
+=
+-\frac{1}{N}
+\sum_{i,t}
+\hat A_{i,t}
+\nabla_\theta\log\pi_\theta(a_{i,t}|s_{i,t})
+\]</div>
+<p>恰好得到我们需要的更新方向。</p>
+<p>注意，Surrogate Loss 的数值本身并不等于负的期望 Reward。我们构造它，是为了让 Autograd 产生正确的梯度。</p>
+<h5 id="pytorch-implementation">PyTorch Implementation<a class="headerlink" href="#pytorch-implementation" title="Anchor link to this section for reference">¶</a></h5>
+<div class="language-python highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-4-1"> 1</a></span>
+<span class="normal"><a href="#__codelineno-4-2"> 2</a></span>
+<span class="normal"><a href="#__codelineno-4-3"> 3</a></span>
+<span class="normal"><a href="#__codelineno-4-4"> 4</a></span>
+<span class="normal"><a href="#__codelineno-4-5"> 5</a></span>
+<span class="normal"><a href="#__codelineno-4-6"> 6</a></span>
+<span class="normal"><a href="#__codelineno-4-7"> 7</a></span>
+<span class="normal"><a href="#__codelineno-4-8"> 8</a></span>
+<span class="normal"><a href="#__codelineno-4-9"> 9</a></span>
+<span class="normal"><a href="#__codelineno-4-10">10</a></span>
+<span class="normal"><a href="#__codelineno-4-11">11</a></span>
+<span class="normal"><a href="#__codelineno-4-12">12</a></span>
+<span class="normal"><a href="#__codelineno-4-13">13</a></span>
+<span class="normal"><a href="#__codelineno-4-14">14</a></span>
+<span class="normal"><a href="#__codelineno-4-15">15</a></span>
+<span class="normal"><a href="#__codelineno-4-16">16</a></span>
+<span class="normal"><a href="#__codelineno-4-17">17</a></span>
+<span class="normal"><a href="#__codelineno-4-18">18</a></span>
+<span class="normal"><a href="#__codelineno-4-19">19</a></span>
+<span class="normal"><a href="#__codelineno-4-20">20</a></span>
+<span class="normal"><a href="#__codelineno-4-21">21</a></span>
+<span class="normal"><a href="#__codelineno-4-22">22</a></span>
+<span class="normal"><a href="#__codelineno-4-23">23</a></span>
+<span class="normal"><a href="#__codelineno-4-24">24</a></span>
+<span class="normal"><a href="#__codelineno-4-25">25</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3"></a>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4"></a><span class="c1"># logits: [B, T, V]</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5"></a><span class="c1"># actions: [B, T]</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6"></a><span class="c1"># advantages: [B, T]</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7"></a><span class="c1"># mask: [B, T]</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8"></a>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9"></a><span class="n">log_probs</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">log_softmax</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10"></a>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11"></a><span class="n">action_log_probs</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">gather</span><span class="p">(</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12"></a>    <span class="n">log_probs</span><span class="p">,</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13"></a>    <span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14"></a>    <span class="n">index</span><span class="o">=</span><span class="n">actions</span><span class="o">.</span><span class="n">unsqueeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15"></a><span class="p">)</span><span class="o">.</span><span class="n">squeeze</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16"></a>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17"></a><span class="n">loss</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18"></a>    <span class="n">action_log_probs</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19"></a>    <span class="o">*</span> <span class="n">advantages</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20"></a>    <span class="o">*</span> <span class="n">mask</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21"></a><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">dim</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22"></a>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23"></a><span class="n">optimizer</span><span class="o">.</span><span class="n">zero_grad</span><span class="p">()</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24"></a><span class="n">loss</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25"></a><span class="n">optimizer</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>这里假设 logits 和动作已经按预测步对齐。mask 只保留模型生成的 token，排除 Prompt 和 Padding。</p>
+<hr>
+<h4 id="73-grpo-loss-0">7.3 为什么 GRPO 的 Loss 接近 0，模型仍然能够训练？<a class="headerlink" href="#73-grpo-loss-0" title="Anchor link to this section for reference">¶</a></h4>
+<p>假设采用：</p>
+<div class="arithmatex">\[
+\rho_t(\theta)
+=
+\frac{\pi_\theta(a_t|s_t)}
+{\pi_{\mathrm{old}}(a_t|s_t)}
+\]</div>
+<p>代码：</p>
+<div class="language-python highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-5-1">1</a></span>
+<span class="normal"><a href="#__codelineno-5-2">2</a></span>
+<span class="normal"><a href="#__codelineno-5-3">3</a></span>
+<span class="normal"><a href="#__codelineno-5-4">4</a></span>
+<span class="normal"><a href="#__codelineno-5-5">5</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1"></a><span class="n">old_log_prob</span> <span class="o">=</span> <span class="n">log_prob</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3"></a><span class="n">ratio</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4"></a>    <span class="n">log_prob</span> <span class="o">-</span> <span class="n">old_log_prob</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5"></a><span class="p">)</span>
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>Forward 时：</p>
+<div class="arithmatex">\[
+\rho_t=1
+\]</div>
+<p>但是 Backward 时：</p>
+<div class="arithmatex">\[
+\nabla_\theta\rho_t
+=
+\rho_t\nabla_\theta\log\pi_\theta(a_t|s_t)
+\]</div>
+<p>当 <span class="arithmatex">\(\rho_t=1\)</span>：</p>
+<div class="arithmatex">\[
+\boxed{
+\nabla_\theta\rho_t
+=
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+}
+\]</div>
+<p>因此：</p>
+<div class="language-python highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-6-1">1</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1"></a><span class="n">loss</span> <span class="o">=</span> <span class="o">-</span><span class="p">(</span><span class="n">ratio</span> <span class="o">*</span> <span class="n">advantages</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>如果 Advantage 在当前聚合方式下均值恰好为零：</p>
+<div class="arithmatex">\[
+\mathcal L=0
+\]</div>
+<p>仍然可能有：</p>
+<div class="arithmatex">\[
+\nabla_\theta\mathcal L\neq0
+\]</div>
+<p>原因在于不同动作对应的 Log Probability 梯度并不相同。</p>
+<p><strong>Loss 的数值为零和 Loss 的梯度为零是两个完全不同的概念。</strong></p>
+<p>这也解释了为什么在 RL 训练过程中，不能像 SFT 那样仅通过观察 Loss 是否下降来判断训练效果。</p>
+<hr>
+<h3 id="8-on-policy-vs-off-policy">8. On-Policy vs Off-Policy<a class="headerlink" href="#8-on-policy-vs-off-policy" title="Anchor link to this section for reference">¶</a></h3>
+<p>前面解决了如何计算梯度以及如何降低方差。</p>
+<p>接下来还有一个非常重要的系统问题。</p>
+<h4 id="81-policy-gradient-sample-efficiency">8.1 为什么 Policy Gradient 的 Sample Efficiency 很低？<a class="headerlink" href="#81-policy-gradient-sample-efficiency" title="Anchor link to this section for reference">¶</a></h4>
+<p>标准 REINFORCE 的优化目标为：</p>
+<div class="arithmatex">\[
+\nabla_\theta J(\theta)
+=
+\mathbb E_{\tau\sim p_\theta}
+\left[
+\sum_t
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+\hat A_t
+\right]
+\]</div>
+<p>注意期望的下标：</p>
+<div class="arithmatex">\[
+\tau\sim p_\theta
+\]</div>
+<p>意味着训练数据应当来自当前 Policy。</p>
+<div class="language-text highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-7-1"> 1</a></span>
+<span class="normal"><a href="#__codelineno-7-2"> 2</a></span>
+<span class="normal"><a href="#__codelineno-7-3"> 3</a></span>
+<span class="normal"><a href="#__codelineno-7-4"> 4</a></span>
+<span class="normal"><a href="#__codelineno-7-5"> 5</a></span>
+<span class="normal"><a href="#__codelineno-7-6"> 6</a></span>
+<span class="normal"><a href="#__codelineno-7-7"> 7</a></span>
+<span class="normal"><a href="#__codelineno-7-8"> 8</a></span>
+<span class="normal"><a href="#__codelineno-7-9"> 9</a></span>
+<span class="normal"><a href="#__codelineno-7-10">10</a></span>
+<span class="normal"><a href="#__codelineno-7-11">11</a></span>
+<span class="normal"><a href="#__codelineno-7-12">12</a></span>
+<span class="normal"><a href="#__codelineno-7-13">13</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1"></a>Policy θ₀
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2"></a>    ↓
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3"></a>Rollout D₀
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4"></a>    ↓
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5"></a>Update
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6"></a>    ↓
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7"></a>Policy θ₁
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8"></a>    ↓
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9"></a>Rollout D₁
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10"></a>    ↓
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11"></a>Update
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12"></a>    ↓
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13"></a>Policy θ₂
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>假设我们使用 <span class="arithmatex">\(\theta_0\)</span> 采样得到数据 <span class="arithmatex">\(\mathcal D_0\)</span>。</p>
+<p>进行一次参数更新：</p>
+<div class="arithmatex">\[
+\theta_0\rightarrow\theta_1
+\]</div>
+<p>此时：</p>
+<div class="arithmatex">\[
+p_{\theta_0}(\tau)
+\neq
+p_{\theta_1}(\tau)
+\]</div>
+<p>如果继续直接使用旧数据进行梯度更新，就可能引入偏差。</p>
+<p>对于 LLM RL，这个问题尤其明显，因为：</p>
+<ul>
+<li>Rollout 的计算成本很高。</li>
+<li>Long CoT 需要生成大量 Token。</li>
+<li>Agent 还涉及外部环境交互。</li>
+<li>使用一次便丢弃数据，Sample Efficiency 很低。</li>
+</ul>
+<p>我们自然会想到：</p>
+<p><strong>能不能使用旧 Policy 生成的数据，更新当前 Policy？</strong></p>
+<p>这就引出了 Importance Sampling。</p>
+<hr>
+<h3 id="9-importance-sampling">9. Importance Sampling<a class="headerlink" href="#9-importance-sampling" title="Anchor link to this section for reference">¶</a></h3>
+<h4 id="91">9.1 从最基本的期望变换开始<a class="headerlink" href="#91" title="Anchor link to this section for reference">¶</a></h4>
+<p>假设希望计算：</p>
+<div class="arithmatex">\[
+\mathbb E_{x\sim p(x)}[f(x)]
+\]</div>
+<p>但是我们只有来自 <span class="arithmatex">\(q(x)\)</span> 的样本。</p>
+<p>展开期望：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\mathbb E_p[f(x)]
+&amp;=
+\int p(x)f(x)dx\\
+&amp;=
+\int q(x)\frac{p(x)}{q(x)}f(x)dx\\
+&amp;=
+\mathbb E_q
+\left[
+\frac{p(x)}{q(x)}f(x)
+\right]
+\end{aligned}
+\]</div>
+<p>因此：</p>
+<div class="arithmatex">\[
+\boxed{
+\mathbb E_p[f(x)]
+=
+\mathbb E_q
+\left[
+\frac{p(x)}{q(x)}f(x)
+\right]
+}
+\]</div>
+<p>其中：</p>
+<div class="arithmatex">\[
+w(x)=\frac{p(x)}{q(x)}
+\]</div>
+<p>称为 Importance Weight。</p>
+<p>成立条件是目标分布需要的样本，在采样分布中也必须具有非零概率。</p>
+<hr>
+<h4 id="92">9.2 一个简单的例子<a class="headerlink" href="#92" title="Anchor link to this section for reference">¶</a></h4>
+<p>假设有两种动作：</p>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th style="text-align: right;">Old Policy</th>
+<th style="text-align: right;">New Policy</th>
+<th style="text-align: right;">Reward</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td style="text-align: right;">0.8</td>
+<td style="text-align: right;">0.4</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td>B</td>
+<td style="text-align: right;">0.2</td>
+<td style="text-align: right;">0.6</td>
+<td style="text-align: right;">5</td>
+</tr>
+</tbody>
+</table>
+<p>New Policy 的真实期望为：</p>
+<div class="arithmatex">\[
+0.4\times1+0.6\times5=3.4
+\]</div>
+<p>但是使用 Old Policy 直接采样，期望为：</p>
+<div class="arithmatex">\[
+0.8\times1+0.2\times5=1.8
+\]</div>
+<p>通过 Importance Sampling 修正：</p>
+<div class="arithmatex">\[
+w_A=\frac{0.4}{0.8}=0.5
+\]</div>
+<div class="arithmatex">\[
+w_B=\frac{0.6}{0.2}=3
+\]</div>
+<p>最终：</p>
+<div class="arithmatex">\[
+0.8\times0.5\times1
++
+0.2\times3\times5
+=
+3.4
+\]</div>
+<p>我们成功使用旧分布的数据估计了新分布下的期望。</p>
+<hr>
+<h4 id="93-importance-sampling-policy-gradient">9.3 将 Importance Sampling 应用到 Policy Gradient<a class="headerlink" href="#93-importance-sampling-policy-gradient" title="Anchor link to this section for reference">¶</a></h4>
+<p>设：</p>
+<ul>
+<li><span class="arithmatex">\(\pi_{\mathrm{old}}\)</span>：采样数据的 Policy。</li>
+<li><span class="arithmatex">\(\pi_\theta\)</span>：当前正在优化的 Policy。</li>
+</ul>
+<p>则：</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\nabla_\theta J(\theta)
+=
+\mathbb E_{\tau\sim p_{\mathrm{old}}}
+\Bigg[
+&amp;\frac{p_\theta(\tau)}
+{p_{\mathrm{old}}(\tau)}\\
+&amp;\sum_t
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+\hat A_t
+\Bigg]
+\end{aligned}
+\]</div>
+<p>这里假设 <span class="arithmatex">\(\hat A_t\)</span> 是针对目标策略构造的有效估计，例如采用完整轨迹的 Reward-to-Go 减去合法 Baseline。</p>
+<p>接下来展开轨迹概率比：</p>
+<div class="arithmatex">\[
+\frac{p_\theta(\tau)}
+{p_{\mathrm{old}}(\tau)}
+=
+\frac{
+\rho_0(s_1)
+\prod_t\pi_\theta(a_t|s_t)
+\prod_tP(s_{t+1}|s_t,a_t)
+}{
+\rho_0(s_1)
+\prod_t\pi_{\mathrm{old}}(a_t|s_t)
+\prod_tP(s_{t+1}|s_t,a_t)
+}
+\]</div>
+<p>在相同环境下，初始状态概率和环境转移概率可以抵消。</p>
+<p>得到：</p>
+<div class="arithmatex">\[
+\boxed{
+\frac{p_\theta(\tau)}
+{p_{\mathrm{old}}(\tau)}
+=
+\prod_{t=1}^{T}
+\frac{\pi_\theta(a_t|s_t)}
+{\pi_{\mathrm{old}}(a_t|s_t)}
+}
+\]</div>
+<p>定义：</p>
+<div class="arithmatex">\[
+\boxed{
+\rho_t(\theta)
+=
+\frac{\pi_\theta(a_t|s_t)}
+{\pi_{\mathrm{old}}(a_t|s_t)}
+}
+\]</div>
+<p>这就是我们在 PPO、GRPO 中经常看到的 <strong>Ratio</strong>。</p>
+<hr>
+<p><a href="https://cs224r.stanford.edu/slides/03_cs224r_policy_gradients_2026.pdf#page=23"><img alt="整条轨迹的概率比展开为各步动作概率比的乘积" src="../../assets/policy-gradient/slide-23.png"></a></p>
+<p><em>Slide 23 · 绿色部分是分布修正项。序列越长，连乘带来的波动可能越大。</em></p>
+<h3 id="10-trajectory-ratio">10. 为什么不能直接使用整条 Trajectory 的 Ratio？<a class="headerlink" href="#10-trajectory-ratio" title="Anchor link to this section for reference">¶</a></h3>
+<p>这是 Slides 23–26 的核心问题，也是理解 PPO 的关键。</p>
+<h4 id="101-trajectory-level-importance-sampling">10.1 Trajectory-Level Importance Sampling<a class="headerlink" href="#101-trajectory-level-importance-sampling" title="Anchor link to this section for reference">¶</a></h4>
+<p>整条轨迹的 Ratio 为：</p>
+<div class="arithmatex">\[
+\rho(\tau)=\prod_{t=1}^{T}\rho_t
+\]</div>
+<p>假设每个 Token 的概率仅发生 1% 的变化，并考虑所有 Ratio 恰好同方向变化的示例。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Sequence Length</th>
+<th style="text-align: right;"><span class="arithmatex">\(1.01^T\)</span></th>
+<th style="text-align: right;"><span class="arithmatex">\(0.99^T\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">1.10</td>
+<td style="text-align: right;">0.904</td>
+</tr>
+<tr>
+<td style="text-align: right;">100</td>
+<td style="text-align: right;">2.70</td>
+<td style="text-align: right;">0.366</td>
+</tr>
+<tr>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">144.77</td>
+<td style="text-align: right;">0.00657</td>
+</tr>
+<tr>
+<td style="text-align: right;">1000</td>
+<td style="text-align: right;">20959.16</td>
+<td style="text-align: right;">0.000043</td>
+</tr>
+<tr>
+<td style="text-align: right;">2000</td>
+<td style="text-align: right;"><span class="arithmatex">\(4.39\times10^8\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1.86\times10^{-9}\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>即使单步概率变化非常小，经过长序列连乘后，Importance Weight 也可能出现严重的爆炸或消失。</p>
+<p>对于 LLM 来说，Response Length 动辄几千甚至几万个 Token，这个问题非常突出。</p>
+<hr>
+<h4 id="102-token-level-importance-sampling">10.2 Token-Level Importance Sampling<a class="headerlink" href="#102-token-level-importance-sampling" title="Anchor link to this section for reference">¶</a></h4>
+<p>一种常见近似是只保留当前动作的 Ratio：</p>
+<div class="arithmatex">\[
+\rho_t(\theta)
+=
+\frac{\pi_\theta(a_t|s_t)}
+{\pi_{\mathrm{old}}(a_t|s_t)}
+\]</div>
+<p>构造 Surrogate Objective：</p>
+<div class="arithmatex">\[
+\boxed{
+L(\theta)
+=
+\mathbb E_{\pi_{\mathrm{old}}}
+\left[
+\rho_t(\theta)
+\hat A_t
+\right]
+}
+\]</div>
+<p>求导：</p>
+<div class="arithmatex">\[
+\nabla_\theta L(\theta)
+=
+\mathbb E_{\pi_{\mathrm{old}}}
+\left[
+\rho_t(\theta)
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+\hat A_t
+\right]
+\]</div>
+<p>这正是 PPO 和 GRPO 中非常熟悉的梯度形式。</p>
+<p>但是，这里存在一个非常重要的问题。</p>
+<h5 id="ratio">为什么单步 Ratio 只是一种近似？<a class="headerlink" href="#ratio" title="Anchor link to this section for reference">¶</a></h5>
+<p>真实的 State-Action Distribution Ratio 为：</p>
+<div class="arithmatex">\[
+\frac{
+d^{\pi_\theta}_t(s_t)\pi_\theta(a_t|s_t)
+}{
+d^{\pi_{\mathrm{old}}}_t(s_t)
+\pi_{\mathrm{old}}(a_t|s_t)
+}
+\]</div>
+<p>可以拆分为：</p>
+<div class="arithmatex">\[
+\underbrace{
+\frac{d^{\pi_\theta}_t(s_t)}
+{d^{\pi_{\mathrm{old}}}_t(s_t)}
+}_{State\ Distribution\ Ratio}
+\cdot
+\underbrace{
+\frac{\pi_\theta(a_t|s_t)}
+{\pi_{\mathrm{old}}(a_t|s_t)}
+}_{Action\ Ratio}
+\]</div>
+<p>实际中我们通常只能方便地计算第二项。</p>
+<p>第一项很难获得，因此常见的 Surrogate Objective 会固定旧策略的状态分布，并使用旧策略采集的 Advantage 估计。</p>
+<p>当新旧 Policy 足够接近时，这种近似更加合理。</p>
+<p>当两者相差很大时：</p>
+<ul>
+<li>访问的 State Distribution 发生变化。</li>
+<li>旧数据不再能够准确代表当前策略。</li>
+<li>Advantage 可能已经过时。</li>
+<li>梯度估计的偏差和方差可能增大。</li>
+</ul>
+<p>于是，一个新的问题自然产生：</p>
+<p><strong>能否限制每一次 Policy Update 的幅度，使新旧 Policy 不要相差太远？</strong></p>
+<hr>
+<h3 id="11-policy-gradient-ppo">11. 从 Policy Gradient 到 PPO<a class="headerlink" href="#11-policy-gradient-ppo" title="Anchor link to this section for reference">¶</a></h3>
+<p>这部分是对课件最后几页的延伸，为下一讲 Actor-Critic 和后续 PPO 做准备。</p>
+<h4 id="111-trpo">11.1 TRPO<a class="headerlink" href="#111-trpo" title="Anchor link to this section for reference">¶</a></h4>
+<p>一种直接的思路是引入 KL Constraint：</p>
+<div class="arithmatex">\[
+\max_\theta
+\mathbb E_{\pi_{\mathrm{old}}}
+\left[
+\rho_t(\theta)\hat A_t
+\right]
+\]</div>
+<p>满足：</p>
+<div class="arithmatex">\[
+\mathbb E_s
+\left[
+D_{\mathrm{KL}}
+\left(
+\pi_{\mathrm{old}}(\cdot|s)
+\Vert
+\pi_\theta(\cdot|s)
+\right)
+\right]
+\leq\delta
+\]</div>
+<p>用来约束策略之间的距离。</p>
+<p>但这种约束优化实现起来相对复杂。</p>
+<h4 id="112-ppo">11.2 PPO<a class="headerlink" href="#112-ppo" title="Anchor link to this section for reference">¶</a></h4>
+<p>PPO 使用更加简单的 Clipped Surrogate Objective：</p>
+<div class="arithmatex">\[
+\boxed{
+L^{CLIP}(\theta)
+=
+\mathbb E_t
+\left[
+\min
+\left(
+\rho_t\hat A_t,
+\operatorname{clip}
+(\rho_t,1-\epsilon,1+\epsilon)\hat A_t
+\right)
+\right]
+}
+\]</div>
+<table>
+<thead>
+<tr>
+<th>Advantage</th>
+<th>希望更新的方向</th>
+<th>Clip 的作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(A_t&gt;0\)</span></td>
+<td>提高动作概率</td>
+<td>当 Ratio 超过上界时，不再提供额外正向激励</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(A_t&lt;0\)</span></td>
+<td>降低动作概率</td>
+<td>当 Ratio 低于下界时，不再提供额外负向更新激励</td>
+</tr>
+</tbody>
+</table>
+<p>注意，PPO Clip 并不能严格保证 Ratio 永远处于给定区间内，也不能严格保证 KL 小于某个阈值。</p>
+<h5 id="_1">到这里，整条演进路线已经非常清晰<a class="headerlink" href="#_1" title="Anchor link to this section for reference">¶</a></h5>
+<pre class="mermaid"><code>flowchart TD
+    A[REINFORCE] --&gt; B[Reward-to-Go]
+    B --&gt; C[Baseline]
+    C --&gt; D[Advantage]
+    D --&gt; E[Actor-Critic]
+
+    A --&gt; F[Importance Sampling]
+    F --&gt; G[Policy Ratio]
+    G --&gt; H[Trust Region]
+
+    E --&gt; I[PPO]
+    H --&gt; I
+
+    I --&gt; J[GRPO]
+
+    style A fill:#285477,color:#fff
+    style E fill:#875622,color:#fff
+    style I fill:#246347,color:#fff
+    style J fill:#246347,color:#fff</code></pre>
+<p>这张图表示概念之间的依赖关系，并非严格的算法发表时间线。</p>
+<hr>
+<h3 id="12-llm-post-training">12. 与 LLM Post-Training 的关系<a class="headerlink" href="#12-llm-post-training" title="Anchor link to this section for reference">¶</a></h3>
+<p>下面用同一组问题比较 REINFORCE、PPO 和 GRPO。</p>
+<h4 id="121-reinforceppogrpo">12.1 REINFORCE、PPO、GRPO 的区别<a class="headerlink" href="#121-reinforceppogrpo" title="Anchor link to this section for reference">¶</a></h4>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>REINFORCE</th>
+<th>PPO（常见实现）</th>
+<th>GRPO</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Policy Gradient</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Baseline</td>
+<td>可选</td>
+<td>Value Model</td>
+<td>Group Mean</td>
+</tr>
+<tr>
+<td>Critic</td>
+<td>不需要</td>
+<td>通常需要</td>
+<td>不需要独立 Critic</td>
+</tr>
+<tr>
+<td>Advantage</td>
+<td>Return 或相对 Return</td>
+<td>GAE 等</td>
+<td>Group Relative Reward</td>
+</tr>
+<tr>
+<td>Importance Ratio</td>
+<td>基础版本没有</td>
+<td>有</td>
+<td>有</td>
+</tr>
+<tr>
+<td>Ratio Clip</td>
+<td>没有</td>
+<td>有</td>
+<td>通常有</td>
+</tr>
+<tr>
+<td>多次复用 Rollout</td>
+<td>基础版本不支持</td>
+<td>支持有限复用</td>
+<td>支持有限复用</td>
+</tr>
+</tbody>
+</table>
+<p>三者共同围绕一个基本结构：</p>
+<div class="arithmatex">\[
+\boxed{
+\nabla_\theta J
+\sim
+\mathbb E
+\left[
+\underbrace{\rho_t}_{Distribution\ Correction}
+\underbrace{A_t}_{Credit\ Assignment}
+\underbrace{
+\nabla_\theta\log\pi_\theta(a_t|s_t)
+}_{Policy\ Gradient}
+\right]
+}
+\]</div>
+<p>这个表达式描述了未触发 Clip 时的典型梯度结构，省略了 KL、Entropy 等其他损失项。</p>
+<hr>
+<h4 id="122-grpo-critic">12.2 为什么 GRPO 不需要 Critic？<a class="headerlink" href="#122-grpo-critic" title="Anchor link to this section for reference">¶</a></h4>
+<p>前面我们讲到，引入 Baseline 的目的是估计当前状态下的正常收益水平。</p>
+<p>PPO 通常训练一个 Value Model：</p>
+<div class="arithmatex">\[
+V_\phi(s_t)\approx\mathbb E[G_t|s_t]
+\]</div>
+<p>GRPO 则针对同一个 Prompt，采样多个 Response：</p>
+<div class="arithmatex">\[
+o_1,o_2,\ldots,o_G
+\]</div>
+<p>获得 Reward：</p>
+<div class="arithmatex">\[
+r_1,r_2,\ldots,r_G
+\]</div>
+<p>计算：</p>
+<div class="arithmatex">\[
+\mu=\frac{1}{G}\sum_{i=1}^{G}r_i
+\]</div>
+<p>以及：</p>
+<div class="arithmatex">\[
+\sigma=
+\sqrt{\frac{1}{G}\sum_{i=1}^{G}(r_i-\mu)^2}
+\]</div>
+<p>构造 Group Relative Advantage：</p>
+<div class="arithmatex">\[
+\boxed{
+A_i=\frac{r_i-\mu}{\sigma+\epsilon}
+}
+\]</div>
+<p>例如：</p>
+<table>
+<thead>
+<tr>
+<th>Response</th>
+<th style="text-align: right;">Reward</th>
+<th style="text-align: right;">Advantage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">+1</td>
+</tr>
+<tr>
+<td>B</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">+1</td>
+</tr>
+<tr>
+<td>C</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">-1</td>
+</tr>
+<tr>
+<td>D</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">-1</td>
+</tr>
+</tbody>
+</table>
+<p>因此，GRPO 可以利用同一 Prompt 下多个 Response 的相对表现构造训练信号，省去独立的 Value Model。</p>
+<p>不过，它估计的是 Prompt 组内的相对表现，与 PPO 的逐状态 Value Baseline 存在区别。</p>
+<hr>
+<h3 id="13">13. 整节课的总结<a class="headerlink" href="#13" title="Anchor link to this section for reference">¶</a></h3>
+<p>每一步改进都对应一个具体问题。</p>
+<table>
+<thead>
+<tr>
+<th>遇到的问题</th>
+<th>引出的概念</th>
+<th>解决方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>没有专家动作标签</td>
+<td>Reinforcement Learning</td>
+<td>使用 Reward 作为反馈</td>
+</tr>
+<tr>
+<td>如何最大化期望收益</td>
+<td>Policy Gradient</td>
+<td>Gradient Ascent</td>
+</tr>
+<tr>
+<td>Environment 不可微</td>
+<td>Log-Derivative Trick</td>
+<td>对 Log Probability 求导</td>
+</tr>
+<tr>
+<td>无法枚举所有 Trajectory</td>
+<td>REINFORCE</td>
+<td>Monte Carlo Estimation</td>
+</tr>
+<tr>
+<td>过去奖励干扰当前梯度</td>
+<td>Causality</td>
+<td>Reward-to-Go</td>
+</tr>
+<tr>
+<td>Gradient Variance 过大</td>
+<td>Baseline</td>
+<td>减去参考收益</td>
+</tr>
+<tr>
+<td>不同状态的收益不同</td>
+<td>Value Function</td>
+<td>State-Dependent Baseline</td>
+</tr>
+<tr>
+<td>如何评价动作的相对好坏</td>
+<td>Advantage</td>
+<td><span class="arithmatex">\(Q-V\)</span></td>
+</tr>
+<tr>
+<td>Reward 无法直接反向传播</td>
+<td>Surrogate Loss</td>
+<td>Log Probability × Advantage</td>
+</tr>
+<tr>
+<td>Rollout 成本过高</td>
+<td>Off-Policy Learning</td>
+<td>复用历史数据</td>
+</tr>
+<tr>
+<td>新旧数据分布不同</td>
+<td>Importance Sampling</td>
+<td>Probability Ratio</td>
+</tr>
+<tr>
+<td>整条轨迹 Ratio 方差过大</td>
+<td>Local Surrogate</td>
+<td>单步 Ratio</td>
+</tr>
+<tr>
+<td>新旧策略差距过大</td>
+<td>Trust Region</td>
+<td>KL Constraint、Ratio Clip</td>
+</tr>
+<tr>
+<td>Value Model 成本过高</td>
+<td>GRPO</td>
+<td>Group Relative Advantage</td>
+</tr>
+</tbody>
+</table>
+<h4 id="_2">最需要掌握的五个公式<a class="headerlink" href="#_2" title="Anchor link to this section for reference">¶</a></h4>
+<p><strong>① RL Objective</strong></p>
+<div class="arithmatex">\[
+J(\theta)=\mathbb E_{\tau\sim p_\theta}[R(\tau)]
+\]</div>
+<p><strong>② Log-Derivative Trick</strong></p>
+<div class="arithmatex">\[
+\nabla_\theta p_\theta
+=
+p_\theta\nabla_\theta\log p_\theta
+\]</div>
+<p><strong>③ Policy Gradient</strong></p>
+<div class="arithmatex">\[
+\nabla_\theta J
+=
+\mathbb E
+\left[
+\sum_t\nabla_\theta\log\pi_\theta(a_t|s_t)G_t
+\right]
+\]</div>
+<p><strong>④ Baseline</strong></p>
+<div class="arithmatex">\[
+\nabla_\theta J
+=
+\mathbb E
+\left[
+\sum_t\nabla_\theta\log\pi_\theta(a_t|s_t)
+(G_t-b(s_t))
+\right]
+\]</div>
+<p><strong>⑤ Importance Ratio</strong></p>
+<div class="arithmatex">\[
+\rho_t=
+\frac{\pi_\theta(a_t|s_t)}
+{\pi_{\mathrm{old}}(a_t|s_t)}
+\]</div>
+<hr>
+<p>最后，如果用一句话串联这两节课：</p>
+<p><strong>Lecture 2 解决了如何从专家行为中学习，Lecture 3 解决了如何从自身行为的结果中学习。</strong></p>
+<p>下一节课 <a href="#actor-critic">Actor-Critic</a> 将进一步解决一个问题：</p>
+<blockquote>
+<p>既然 Monte Carlo Return 需要等待整条轨迹结束，而且方差很大，能否训练一个神经网络来预测未来收益，从而更早、更稳定地更新 Policy？</p>
+</blockquote>
+<p>这就会自然引出 Value Function、Bellman Equation、TD Error、Bootstrapping 和 GAE。</p>
+<h2 id="actor-critic">Actor-Critic<a class="headerlink" href="#actor-critic" title="Anchor link to this section for reference">¶</a></h2>
+<p>同样是成功，推开紧闭的门比穿过已经打开的门更能说明动作有效。用当前状态下的平均表现作参照。</p>
+<div class="arithmatex">\[
+V^\pi(s)=\mathbb E_\pi[G_t\mid s_t=s],
+\qquad A^\pi(s,a)=Q^\pi(s,a)-V^\pi(s).
+\]</div>
+<p>Critic 估计价值，Actor 根据 Advantage 调整动作概率。一步 TD 估计为</p>
+<div class="arithmatex">\[
+\hat A_t=r_{t+1}+\gamma V_\phi(s_{t+1})-V_\phi(s_t).
+\]</div>
+<p>终止状态的价值取零。这样只需观察一步就能更新，但 Critic 的误差也会进入估计。PPO 进一步用 clipped objective 限制过大的概率比变化带来的优化收益。</p>
+<h2 id="q-learning">Q-Learning<a class="headerlink" href="#q-learning" title="Anchor link to this section for reference">¶</a></h2>
+<p>如果动作只有推、拉、等待，可以为每个动作估计长期价值，执行时直接选取 <span class="arithmatex">\(\arg\max_a Q(s,a)\)</span>。用下一状态的最优估计构造训练目标。</p>
+<div class="arithmatex">\[
+y_t=r_{t+1}+\gamma(1-d_t)\max_{a'}Q_{\text{target}}(s_{t+1},a').
+\]</div>
+<p><span class="arithmatex">\(d_t\)</span> 标记任务是否终止。DQN 用神经网络拟合这个目标。连续控制中难以枚举所有关节角度，SAC 等方法用 Actor 提出动作，再由 Critic 评价。</p>
+<h2 id="model-based-rl">Model-Based RL<a class="headerlink" href="#model-based-rl" title="Anchor link to this section for reference">¶</a></h2>
+<p>如果真机试错昂贵，可以学习环境动态和奖励，预测不同动作序列的结果。MPC 每次规划一段动作，只执行第一步，再根据真实观测重新规划。</p>
+<p>模型预测越远，误差越容易累积。MBPO 从真实状态出发生成短轨迹，用它们补充策略训练数据。可见，学习环境模型和学习策略可以同时进行。</p>
+<p>下一步是判断 <a href="../data/">哪些数据可以复用</a>。</p>
+
+
+
+
+
+
+
+  
+    
+  
+  
+    
+  
+
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="最后更新">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月28日 16:33:48 UTC">2026年12月28日</span>
+  </span>
+
+    
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="创建日期">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14.47 15.08 11 13V7h1.5v5.25l3.08 1.83c-.41.28-.79.62-1.11 1m-1.39 4.84c-.36.05-.71.08-1.08.08-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8c0 .37-.03.72-.08 1.08.69.1 1.33.32 1.92.64.1-.56.16-1.13.16-1.72 0-5.5-4.5-10-10-10S2 6.5 2 12s4.47 10 10 10c.59 0 1.16-.06 1.72-.16-.32-.59-.54-1.23-.64-1.92M18 15v3h-3v2h3v3h2v-3h3v-2h-3v-3z"></path></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月28日 16:33:48 UTC">2026年12月28日</span>
+  </span>
+
+    
+    
+    
+  </aside>
+
+
+  
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © JintaoXu
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tracking", "navigation.instant", "navigation.tabs", "navigation.indexes", "navigation.top", "content.action.edit", "content.action.view", "content.code.copy", "search.suggest", "search.highlight", "search.share", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../../js/extra.js"></script>
+      
+        <script src="../../../../js/tablesort.js"></script>
+      
+        <script src="../../../../js/mathjax.js"></script>
+      
+        <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+        <script src="https://unpkg.com/tablesort@5.3.0/dist/tablesort.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

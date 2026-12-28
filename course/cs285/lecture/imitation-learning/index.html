@@ -1,0 +1,3700 @@
+<!DOCTYPE html><html lang="zh" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="JintaoXu'笔记本">
+      
+      
+        <meta name="author" content="Jintao Xu">
+      
+      
+        <link rel="canonical" href="https://taoger-xu.github.io/note/course/cs285/lecture/imitation-learning/">
+      
+      
+        <link rel="prev" href="../../">
+      
+      
+        <link rel="next" href="../policy-gradients/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/avatar.jpg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Imitation Learning &amp; Flow Policies - Jintaoxu's Note</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+  
+  
+  
+  
+  <style>:root{--md-annotation-icon:url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M8.17%202.76A10.1%2010.1%200%200%201%2012%202c1.31%200%202.61.26%203.83.76%201.21.5%202.31%201.24%203.24%202.17s1.67%202.03%202.17%203.24c.5%201.22.76%202.52.76%203.83%200%202.65-1.05%205.2-2.93%207.07A9.97%209.97%200%200%201%2012%2022a10.1%2010.1%200%200%201-3.83-.76%2010%2010%200%200%201-3.24-2.17A9.97%209.97%200%200%201%202%2012c0-2.65%201.05-5.2%202.93-7.07.93-.93%202.03-1.67%203.24-2.17M12%2017l1.56-3.42L17%2012l-3.44-1.56L12%207l-1.57%203.44L7%2012l3.43%201.58z%22/%3E%3C/svg%3E');}</style>
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=LXGW+WenKai+Screen:300,300i,400,400i,700,700i%7CMonaspace+Krypton:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"LXGW WenKai Screen";--md-code-font:"Monaspace Krypton"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../css/extra.css">
+    
+      <link rel="stylesheet" href="../../../../css/theme.css">
+    
+      <link rel="stylesheet" href="../../../../css/home.css">
+    
+      <link rel="stylesheet" href="../../../../css/topics.css">
+    
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.1.0/style.css">
+    
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Noto+Serif+SC:300,300i,400,400i,700,700i&amp;display=fallback">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","UA-XXXXXXXX-X"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","UA-XXXXXXXX-X",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=UA-XXXXXXXX-X",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
+  
+
+    
+    
+  <link href="../../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#01-imitation-learning-flow-policies" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../../../.." title="Jintaoxu's Note" class="md-header__button md-logo" aria-label="Jintaoxu's Note" data-md-component="logo">
+      
+  <img src="../../../../assets/avatar.jpg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Jintaoxu's Note
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Imitation Learning &amp; Flow Policies
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="分享" aria-label="分享" data-clipboard="" data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"></path></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Taoger-Xu/note" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M202.1 328.7c0 20.9-10.9 55.1-36.7 55.1s-36.7-34.2-36.7-55.1 10.9-55.1 36.7-55.1 36.7 34.2 36.7 55.1M496 278.2c0 31.9-3.2 65.7-17.5 95-37.9 76.6-142.1 74.8-216.7 74.8-75.8 0-186.2 2.7-225.6-74.8-14.6-29-20.2-63.1-20.2-95 0-41.9 13.9-81.5 41.5-113.6-5.2-15.8-7.7-32.4-7.7-48.8 0-21.5 4.9-32.3 14.6-51.8 45.3 0 74.3 9 108.8 36 29-6.9 58.8-10 88.7-10 27 0 54.2 2.9 80.4 9.2 34-26.7 63-35.2 107.8-35.2 9.8 19.5 14.6 30.3 14.6 51.8 0 16.4-2.6 32.7-7.7 48.2 27.5 32.4 39 72.3 39 114.2m-64.3 50.5c0-43.9-26.7-82.6-73.5-82.6-18.9 0-37 3.4-56 6-14.9 2.3-29.8 3.2-45.1 3.2-15.2 0-30.1-.9-45.1-3.2-18.7-2.6-37-6-56-6-46.8 0-73.5 38.7-73.5 82.6 0 87.8 80.4 101.3 150.4 101.3h48.2c70.3 0 150.6-13.4 150.6-101.3m-82.6-55.1c-25.8 0-36.7 34.2-36.7 55.1s10.9 55.1 36.7 55.1 36.7-34.2 36.7-55.1-10.9-55.1-36.7-55.1"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    note
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="标签" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../.." class="md-tabs__link">
+          
+  
+  
+    
+  
+  Home
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../blog/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Blog
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Course
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="Jintaoxu's Note" class="md-nav__button md-logo" aria-label="Jintaoxu's Note" data-md-component="logo">
+      
+  <img src="../../../../assets/avatar.jpg" alt="logo">
+
+    </a>
+    Jintaoxu's Note
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Taoger-Xu/note" title="前往仓库" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M202.1 328.7c0 20.9-10.9 55.1-36.7 55.1s-36.7-34.2-36.7-55.1 10.9-55.1 36.7-55.1 36.7 34.2 36.7 55.1M496 278.2c0 31.9-3.2 65.7-17.5 95-37.9 76.6-142.1 74.8-216.7 74.8-75.8 0-186.2 2.7-225.6-74.8-14.6-29-20.2-63.1-20.2-95 0-41.9 13.9-81.5 41.5-113.6-5.2-15.8-7.7-32.4-7.7-48.8 0-21.5 4.9-32.3 14.6-51.8 45.3 0 74.3 9 108.8 36 29-6.9 58.8-10 88.7-10 27 0 54.2 2.9 80.4 9.2 34-26.7 63-35.2 107.8-35.2 9.8 19.5 14.6 30.3 14.6 51.8 0 16.4-2.6 32.7-7.7 48.2 27.5 32.4 39 72.3 39 114.2m-64.3 50.5c0-43.9-26.7-82.6-73.5-82.6-18.9 0-37 3.4-56 6-14.9 2.3-29.8 3.2-45.1 3.2-15.2 0-30.1-.9-45.1-3.2-18.7-2.6-37-6-56-6-46.8 0-73.5 38.7-73.5 82.6 0 87.8 80.4 101.3 150.4 101.3h48.2c70.3 0 150.6-13.4 150.6-101.3m-82.6-55.1c-25.8 0-36.7 34.2-36.7 55.1s10.9 55.1 36.7 55.1 36.7-34.2 36.7-55.1-10.9-55.1-36.7-55.1"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    note
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Home
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../../blog/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Blog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_2_2" id="__nav_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    归档
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    归档
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/archive/2026/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2026
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_2_3" id="__nav_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分类
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    分类
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%88%86%E5%B8%83%E5%BC%8F%E8%AE%AD%E7%BB%83/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分布式训练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%90%8E%E8%AE%AD%E7%BB%83/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    后训练
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%A4%9A%E6%A8%A1%E6%80%81/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    多模态
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E5%BC%BA%E5%8C%96%E5%AD%A6%E4%B9%A0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    强化学习
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E6%8E%A8%E7%90%86%E7%B3%BB%E7%BB%9F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    推理系统
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E6%A8%A1%E5%9E%8B%E6%9E%B6%E6%9E%84/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    模型架构
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E8%AE%AD%E7%BB%83%E7%B3%BB%E7%BB%9F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    训练系统
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+    
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../blog/category/%E9%AB%98%E6%95%88%E6%B3%A8%E6%84%8F%E5%8A%9B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    高效注意力
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Course
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Course
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cs336/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS336
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS336
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_2" id="__nav_3_2_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs336/lecture/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs336/lecture/flashattention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FlashAttention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2_3">
+        
+          
+          <label class="md-nav__link" for="__nav_3_2_3" id="__nav_3_2_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lab
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_2_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lab
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs336/lab/parallelism/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parallelism
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cs224r/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS224R
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS224R
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_3_2" id="__nav_3_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs224r/lecture/objective/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MDP &amp; Imitation Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs224r/lecture/methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policy, Value &amp; Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs224r/lecture/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data &amp; Reward
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs224r/lecture/applications/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generalization &amp; Applications
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" checked="">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS285
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS285
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4_2" checked="">
+        
+          
+          <label class="md-nav__link" for="__nav_3_4_2" id="__nav_3_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_4_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Imitation Learning &amp; Flow Policies
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Imitation Learning &amp; Flow Policies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#behavioral-cloning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Behavioral Cloning
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Behavioral Cloning">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 从预测标签到预测动作
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 把示范拆成训练样本
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#distributional-shift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 一次偏差为什么会影响后面很多步？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 一次偏差为什么会影响后面很多步？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 两种测试方式
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 二次项从哪里来？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-dagger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. DAgger 如何补上缺失的示范？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 加入历史信息就够了吗？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generative-policies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 为什么普通回归学不会左右绕行？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#flow-matching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Flow Matching 怎样生成动作？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Flow Matching 怎样生成动作？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 构造一条已知速度的路径
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-mse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 为什么这里又能用 MSE？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 训练与采样
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#action-chunking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Action Chunking 为什么能让动作更连贯？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 怎样让同一批数据教会策略更多任务？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. 怎样让同一批数据教会策略更多任务？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 从纠偏数据到预训练
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82-goal-conditioned-bc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.2 Goal-conditioned BC 与目标重标注
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-hw1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. 回到 HW1，怎样定位一次失败？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        延伸阅读
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../policy-gradients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Policy Gradients &amp; Actor-Critic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../value-functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Value-Based RL &amp; Q-Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vi-and-llm-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Control as Inference &amp; LLM RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../model-based-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Model-Based RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../offline-rl-exploration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Offline RL &amp; Exploration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4_3">
+        
+          
+          <label class="md-nav__link" for="__nav_3_4_3" id="__nav_3_4_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lab
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lab
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../lab/hw1-imitation-learning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW1 · Imitation Learning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../lab/hw2-policy-gradients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW2 · Policy Gradients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../lab/hw3-dqn-sac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW3 · Q-Learning &amp; Actor-Critic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../lab/hw4-llm-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW4 · LLM RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../lab/hw5-offline-rl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HW5 · Offline RL
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cmu10799/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMU 10-799
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CMU 10-799
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5_2">
+        
+          
+          <label class="md-nav__link" for="__nav_3_5_2" id="__nav_3_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_3_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generative Modeling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/diffusion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DDPM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/score/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Score Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/flow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flow Matching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sampling &amp; Acceleration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/guidance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controllable Generation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu10799/lecture/discrete/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Discrete Generation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cmu-agent/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CMU Agent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../cs329z/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CS329Z
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    CS329Z
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../cs329z/lecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lectures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#behavioral-cloning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Behavioral Cloning
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Behavioral Cloning">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.1 从预测标签到预测动作
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1.2 把示范拆成训练样本
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#distributional-shift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 一次偏差为什么会影响后面很多步？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. 一次偏差为什么会影响后面很多步？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#21" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.1 两种测试方式
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2.2 二次项从哪里来？
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-dagger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. DAgger 如何补上缺失的示范？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 加入历史信息就够了吗？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generative-policies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 为什么普通回归学不会左右绕行？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#flow-matching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Flow Matching 怎样生成动作？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Flow Matching 怎样生成动作？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#61" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.1 构造一条已知速度的路径
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#62-mse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.2 为什么这里又能用 MSE？
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#63" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.3 训练与采样
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#action-chunking" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Action Chunking 为什么能让动作更连贯？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. 怎样让同一批数据教会策略更多任务？
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. 怎样让同一批数据教会策略更多任务？">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 从纠偏数据到预训练
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82-goal-conditioned-bc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.2 Goal-conditioned BC 与目标重标注
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-hw1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. 回到 HW1，怎样定位一次失败？
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        延伸阅读
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/Taoger-Xu/note/edit/master/docs/course/cs285/lecture/imitation-learning.md" title="编辑此页" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"></path></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/Taoger-Xu/note/raw/master/docs/course/cs285/lecture/imitation-learning.md" title="查看本页的源代码" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"></path></svg>
+    </a>
+  
+
+
+<h1 id="01-imitation-learning-flow-policies">01 · Imitation Learning &amp; Flow Policies<a class="headerlink" href="#01-imitation-learning-flow-policies" title="Anchor link to this section for reference">¶</a></h1>
+<p><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/">UC Berkeley CS 185/285 · Spring 2026</a> · <a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-1.pdf">Lecture 1 · Introduction</a> · <a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-2.pdf">Lecture 2 · Behavioral Cloning</a> · <a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf">Lecture 3 · Behavioral Cloning Part 2</a></p>
+<p>在 Push-T 里，机器人要用推杆把 T 形块推到目标轮廓上。看完一批成功示范后，它已经能在测试集上准确预测专家的下一步动作。可一旦让它自己操作，推杆偶尔偏一点，接下来就越推越远。</p>
+<p><strong>如果每一步都学得很准，为什么整条轨迹还是会失败？</strong></p>
+<p>先把两个容易混淆的问题分开。机器人偏离示范后，可能从没见过眼前的局面。即使回到熟悉的位置，专家也可能有两种合理的推法，模型却只学会了取平均。</p>
+<pre class="mermaid"><code>flowchart TD
+    A[Expert Demonstrations] --&gt; B[Behavioral Cloning]
+    B --&gt; C[策略会走到哪些状态？]
+    B --&gt; D[同一观测下能做哪些动作？]
+    C --&gt; E[Distribution Shift]
+    E --&gt; F[Compounding Errors]
+    F --&gt; G[DAgger / 纠偏示范]
+    D --&gt; H[历史信息不足]
+    D --&gt; I[多峰动作分布]
+    H --&gt; J[History Conditioning]
+    I --&gt; K[Autoregressive / Flow Matching]
+    K --&gt; L[Action Chunking · 联合生成一段动作]
+    style A fill:#285477,color:#fff
+    style B fill:#285477,color:#fff
+    style C fill:#875622,color:#fff
+    style D fill:#875622,color:#fff
+    style G fill:#246347,color:#fff
+    style K fill:#246347,color:#fff</code></pre>
+<table>
+<thead>
+<tr>
+<th>Slides</th>
+<th>内容</th>
+<th>核心问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-1.pdf#page=13">L1 · 13–17</a></td>
+<td>Sequential Decision Making</td>
+<td>动作为什么会影响下一次输入？</td>
+</tr>
+<tr>
+<td><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-2.pdf#page=3">L2 · 3–12</a></td>
+<td>Behavioral Cloning</td>
+<td>如何把一条示范变成监督学习样本？</td>
+</tr>
+<tr>
+<td><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-2.pdf#page=13">L2 · 13–21</a>、<a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-2.pdf#page=23">23–32</a></td>
+<td>Distribution Shift</td>
+<td>单步错误怎样影响整条轨迹？</td>
+</tr>
+<tr>
+<td><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-2.pdf#page=33">L2 · 33–38</a></td>
+<td>DAgger</td>
+<td>在谁访问的状态上请专家标注？</td>
+</tr>
+<tr>
+<td><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=5">L3 · 5–8</a></td>
+<td>History &amp; Causal Confusion</td>
+<td>加入历史为什么可能适得其反？</td>
+</tr>
+<tr>
+<td><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=9">L3 · 9–12</a>、<a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=13">13–15</a></td>
+<td>Expressive Policies</td>
+<td>如何从噪声生成多种合理的动作？</td>
+</tr>
+<tr>
+<td><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=16">L3 · 16–18</a></td>
+<td>Action Chunking</td>
+<td>为什么把连续动作放在一起预测？</td>
+</tr>
+<tr>
+<td><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=19">L3 · 19–23</a>、<a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=24">24–32</a></td>
+<td>Pre-training &amp; Goal-conditioned BC</td>
+<td>一条失败轨迹能教会策略什么？</td>
+</tr>
+</tbody>
+</table>
+<p>下文用 HW1 的 Push-T 贯穿各节。左右绕行和数值例子用于说明原理，页码对应原课件。</p>
+<hr>
+<h2 id="behavioral-cloning">1. Behavioral Cloning<a class="headerlink" href="#behavioral-cloning" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="11">1.1 从预测标签到预测动作<a class="headerlink" href="#11" title="Anchor link to this section for reference">¶</a></h3>
+<p><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-1.pdf#page=13">L1 的决策循环</a>可以写成下面这条链。相机提供观测，策略选择动作，动作改变环境，环境再产生下一帧图像。</p>
+<div class="arithmatex">\[
+s_t \longrightarrow o_t
+\xrightarrow{\pi_\theta} a_t,
+\qquad s_{t+1}\sim p(\cdot\mid s_t,a_t).
+\]</div>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>Push-T 中的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="arithmatex">\(s_t\)</span></td>
+<td>环境状态</td>
+<td>推杆与方块的位置、速度和方块朝向</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(o_t\)</span></td>
+<td>策略可见的观测</td>
+<td>一帧俯视图，可能看不出运动方向</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(a_t\)</span></td>
+<td>动作</td>
+<td>推杆下一步的目标位置</td>
+</tr>
+<tr>
+<td><span class="arithmatex">\(\pi_\theta(a_t\mid o_t)\)</span></td>
+<td>给定观测的动作分布</td>
+<td>推杆接下来可能移向哪些位置</td>
+</tr>
+</tbody>
+</table>
+<p>如果能直接读到完整状态，可以用 <span class="arithmatex">\(s_t\)</span> 作为策略输入。只有图像时，两帧看起来相同的画面可能对应不同的速度。这个区别会在第 4 节重新出现。</p>
+<h3 id="12">1.2 把示范拆成训练样本<a class="headerlink" href="#12" title="Anchor link to this section for reference">¶</a></h3>
+<p><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-2.pdf#page=3">L2 的训练流程</a>从记录专家操作开始。一条长度为 <span class="arithmatex">\(T\)</span> 的示范可以拆出 <span class="arithmatex">\(T\)</span> 对输入和标签。将多条示范合并成数据集 <span class="arithmatex">\(\mathcal D_E\)</span>，最大化专家动作的条件似然，等价于最小化</p>
+<div class="arithmatex">\[
+\mathcal L_{\mathrm{BC}}(\theta)
+= -\mathbb E_{(o,a)\sim\mathcal D_E}
+  [\log \pi_\theta(a\mid o)].
+\]</div>
+<p>离散动作可以用交叉熵。连续动作若假设 <span class="arithmatex">\(\pi_\theta=\mathcal N(\mu_\theta(o),\sigma^2 I)\)</span>，且方差固定，单个样本的损失就是</p>
+<div class="arithmatex">\[
+-\log\pi_\theta(a\mid o)
+=\frac{1}{2\sigma^2}\|a-\mu_\theta(o)\|^2+C.
+\]</div>
+<p>这解释了为什么 HW1 可以从 MSE 开始。训练时只需知道专家做了什么，无须为每一步设计奖励。部署时却有一个变化，<strong>下一帧由模型刚才的动作决定</strong>。</p>
+<h2 id="distributional-shift">2. 一次偏差为什么会影响后面很多步？<a class="headerlink" href="#distributional-shift" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="21">2.1 两种测试方式<a class="headerlink" href="#21" title="Anchor link to this section for reference">¶</a></h3>
+<p>沿用 <a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-2.pdf#page=13">L2 的驾驶例子</a>。专家几乎总在车道中央，模型学会了在中央保持直行。现在车向右偏了半米，模型需要先向左修正，再回正方向盘。这两次调整在完美驾驶的数据里可能很少出现。</p>
+<table>
+<thead>
+<tr>
+<th>评估方式</th>
+<th>下一帧来自哪里？</th>
+<th>能发现什么问题？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Held-out loss</td>
+<td>预先录好的专家轨迹</td>
+<td>在专家常见的输入上，动作预测是否准确</td>
+</tr>
+<tr>
+<td>Closed-loop rollout</td>
+<td>当前策略实际执行后的环境</td>
+<td>偏离轨迹后能否恢复，最终能否完成任务</td>
+</tr>
+</tbody>
+</table>
+<p>把专家和学习策略在第 <span class="arithmatex">\(t\)</span> 步的状态分布记作 <span class="arithmatex">\(d_E^t\)</span> 和 <span class="arithmatex">\(d_\pi^t\)</span>。即使初始分布相同，动作上的细小差异也可能让后续的 <span class="arithmatex">\(d_\pi^t\)</span> 逐渐偏离 <span class="arithmatex">\(d_E^t\)</span>。</p>
+<h3 id="22">2.2 二次项从哪里来？<a class="headerlink" href="#22" title="Anchor link to this section for reference">¶</a></h3>
+<p>下面用首次出错的时间解释 <a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-2.pdf#page=23">L2 第 25–32 页的上界</a>。假设状态完全可见，专家动作确定，每步与专家不一致记一次错误。在专家状态分布上，每一步的平均错误率都不超过 <span class="arithmatex">\(\epsilon\)</span>。</p>
+<p>让两条轨迹从同一初始状态出发，在动作相同时共享环境随机性。第一次动作分歧之前，它们访问相同的状态。因此，前 <span class="arithmatex">\(t\)</span> 步至少出现一次分歧的概率，至多是专家轨迹上这 <span class="arithmatex">\(t\)</span> 个出错事件的概率之和。</p>
+<div class="arithmatex">\[
+P(\text{首次分歧发生在第 }t\text{ 步或之前})
+\leq \min(1,t\epsilon).
+\]</div>
+<p>最坏情况下，一旦偏离，剩下每一步都可能犯错。第 1 步出错会影响至多 <span class="arithmatex">\(T\)</span> 步，最后一步出错只影响一步。记整条轨迹上的错误次数为 <span class="arithmatex">\(N_T\)</span>，则</p>
+<div class="arithmatex">\[
+\mathbb E[N_T]
+\leq \sum_{t=1}^T \min(1,t\epsilon)
+\leq \min\left(T,\frac{T(T+1)}{2}\epsilon\right).
+\]</div>
+<p>例如 <span class="arithmatex">\(T=100\)</span>、<span class="arithmatex">\(\epsilon=0.01\)</span>。始终在专家数据上测试，100 步的期望错误数至多为 1。让策略自己跑，上面的界却允许达到 50.5。<strong>50.5 是上界，不能拿它预测实际错误次数。</strong> 如果两步就能回到车道中央，第一次错误的影响会短得多。</p>
+<p>这也解释了课件里的反直觉现象。有少量偏差、随后成功纠正的示范，有时比全程完美的示范更有用。前者展示了怎样回来。</p>
+<h2 id="3-dagger">3. DAgger 如何补上缺失的示范？<a class="headerlink" href="#3-dagger" title="Anchor link to this section for reference">¶</a></h2>
+<p><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-2.pdf#page=33">L2 的 Dataset Aggregation</a> 把“谁负责走到这里”和“谁提供正确动作”分开。</p>
+<pre class="mermaid"><code>flowchart LR
+    A[已有示范] --&gt; B[训练策略]
+    B --&gt; C[运行策略并记录观测]
+    C --&gt; D[专家为访问到的观测标注动作]
+    D --&gt; E[合并新旧样本]
+    E --&gt; B
+    style C fill:#875622,color:#fff
+    style D fill:#246347,color:#fff</code></pre>
+<p>假设推杆已经滑到方块背面。学习策略想继续向前推，专家建议先退开。训练集要加入的是 <strong>背面的观测与退开动作</strong>。如果只保存学习策略实际执行的错误动作，再训练一轮就会强化这个错误。</p>
+<p>若最终策略在<strong>自己实际访问的分布</strong>上，平均每步与专家不一致的概率能控制在 <span class="arithmatex">\(\epsilon\)</span> 以内，那么按期望的线性性，累计错误数至多为 <span class="arithmatex">\(T\epsilon\)</span>。这里换了评估分布。仅凭原来的 BC 验证误差，无法推出这个结论。</p>
+<table>
+<thead>
+<tr>
+<th>采集方式</th>
+<th>专家要做什么？</th>
+<th>容易遗漏什么？</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BC</td>
+<td>自己完成任务</td>
+<td>学习策略才会遇到的偏差</td>
+</tr>
+<tr>
+<td>DAgger</td>
+<td>为策略访问的状态提供参考动作</td>
+<td>标注成本高，危险状态难以实际采集</td>
+</tr>
+<tr>
+<td>Human Intervention</td>
+<td>在需要时接管并演示恢复</td>
+<td>接管前已经出现、却未被标注的小偏差</td>
+</tr>
+</tbody>
+</table>
+<p><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-2.pdf#page=38">L2 第 38 页</a>留下的问题是，接管能否获得相同保证？如果人总在快撞上时才接管，模型可能只学会紧急刹车，仍然不知道更早该怎样调整方向。</p>
+<h2 id="4">4. 加入历史信息就够了吗？<a class="headerlink" href="#4" title="Anchor link to this section for reference">¶</a></h2>
+<p><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=5">L3 第 5–8 页</a>讨论了两种看似相反的情况。</p>
+<ul>
+<li><strong>缺少信息。</strong> 单帧看不出方块正向左滑还是向右滑。输入最近几帧，策略就能根据位移判断运动方向。</li>
+<li><strong>因果混淆（Causal Confusion）。</strong> 专家连续几步的动作通常很相似。若历史中包含上一动作，模型可能学会复制它。离线预测很准，到了该转向的瞬间却仍然直行。</li>
+</ul>
+<p>可以做一个小实验。在相同的起点上，分别运行单帧策略和带历史的策略，专门记录接触方块、转向和松开这几个时刻。若加入历史只降低了平均损失，却让转向变迟，就值得检查模型是否过度依赖上一动作。</p>
+<h2 id="generative-policies">5. 为什么普通回归学不会左右绕行？<a class="headerlink" href="#generative-policies" title="Anchor link to this section for reference">¶</a></h2>
+<p>假设推杆需要绕开障碍。把横向位移简化为一个数，向左为 <span class="arithmatex">\(-1\)</span>，向右为 <span class="arithmatex">\(+1\)</span>，两种示范各占一半。预测值 <span class="arithmatex">\(u\)</span> 的平均平方误差为</p>
+<div class="arithmatex">\[
+\tfrac12(u+1)^2+\tfrac12(u-1)^2=u^2+1.
+\]</div>
+<p>最优解是 <span class="arithmatex">\(u=0\)</span>，恰好朝向障碍。即使模型容量无限，最小化点预测 MSE 仍会得到条件均值。固定方差的单高斯即使改用采样，也只会围绕中间位置形成一个峰。</p>
+<p><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=9">L3 第 9–12 页</a>从动作分布的表示方式入手。假设动作有 <span class="arithmatex">\(d\)</span> 个维度，每维分成 <span class="arithmatex">\(B\)</span> 个区间。</p>
+<table>
+<thead>
+<tr>
+<th>表示方式</th>
+<th>如何产生动作？</th>
+<th>代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>联合离散化</td>
+<td>每种动作组合对应一个类别</td>
+<td>类别数为 <span class="arithmatex">\(B^d\)</span></td>
+</tr>
+<tr>
+<td>自回归离散化</td>
+<td>先采样第一维，再根据已选各维采样下一维</td>
+<td>保留维度间依赖，但需要依次解码，仍有量化误差</td>
+</tr>
+<tr>
+<td>连续生成策略</td>
+<td>从随机噪声出发，经过多步变换生成连续动作</td>
+<td>推理时需要多次调用网络</td>
+</tr>
+</tbody>
+</table>
+<p>自回归的关键在于条件依赖。先选定从左边绕，再生成与左绕相容的纵向位移，就不容易把两条路线各取一半。</p>
+<h2 id="flow-matching">6. Flow Matching 怎样生成动作？<a class="headerlink" href="#flow-matching" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="61">6.1 构造一条已知速度的路径<a class="headerlink" href="#61" title="Anchor link to this section for reference">¶</a></h3>
+<p>跟着 <a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=14">L3 第 14–15 页</a>，固定环境时刻 <span class="arithmatex">\(t\)</span> 的观测 <span class="arithmatex">\(o_t\)</span>。用 <span class="arithmatex">\(\tau\in[0,1]\)</span> 表示生成过程的进度。积分期间机器人还没动，环境时间 <span class="arithmatex">\(t\)</span> 保持不变。</p>
+<p>取一个专家动作 <span class="arithmatex">\(x_1=a_t\)</span>，独立采样同形状的高斯噪声 <span class="arithmatex">\(x_0\sim\mathcal N(0,I)\)</span>。连接这两个端点，得到</p>
+<div class="arithmatex">\[
+x_\tau=(1-\tau)x_0+\tau x_1,
+\qquad
+\frac{d x_\tau}{d\tau}=x_1-x_0.
+\]</div>
+<p>例如 <span class="arithmatex">\(x_0=-0.6\)</span>、<span class="arithmatex">\(x_1=1\)</span>，在 <span class="arithmatex">\(\tau=0.25\)</span> 时，网络看到的位置是 <span class="arithmatex">\(-0.2\)</span>，监督信号是速度 <span class="arithmatex">\(1.6\)</span>。速度标签可以直接算出，训练时无需把路径完整走一遍。</p>
+<h3 id="62-mse">6.2 为什么这里又能用 MSE？<a class="headerlink" href="#62-mse" title="Anchor link to this section for reference">¶</a></h3>
+<div class="arithmatex">\[
+\mathcal L_{\mathrm{FM}}=
+\mathbb E_{(o_t,x_1),x_0,\tau}
+\left[\left\|v_\theta(o_t,x_\tau,\tau)-(x_1-x_0)\right\|^2\right].
+\]</div>
+<p>两种 MSE 都在学条件均值，区别在于条件和预测目标。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>输入</th>
+<th>回归目标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>直接回归</td>
+<td><span class="arithmatex">\(o_t\)</span></td>
+<td>专家动作</td>
+</tr>
+<tr>
+<td>Flow Matching</td>
+<td><span class="arithmatex">\(o_t,x_\tau,\tau\)</span></td>
+<td>当前生成位置上的速度</td>
+</tr>
+</tbody>
+</table>
+<p>在左右绕行的例子里，接近终点时，位于左侧的样本更可能来自左绕示范，右侧同理。网络因此可以在两处给出不同速度。推理时从不同噪声出发，即使观测相同，也能得到不同动作。单条训练路径是直线，学到的平均速度场所产生的轨迹可以弯曲。</p>
+<h3 id="63">6.3 训练与采样<a class="headerlink" href="#63" title="Anchor link to this section for reference">¶</a></h3>
+<p>下面用 PyTorch 风格的伪代码对照两阶段。将动作展平为 <code>[batch, dim]</code>，每个样本独立采一个生成时间。</p>
+<div class="language-python highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-0-1">1</a></span>
+<span class="normal"><a href="#__codelineno-0-2">2</a></span>
+<span class="normal"><a href="#__codelineno-0-3">3</a></span>
+<span class="normal"><a href="#__codelineno-0-4">4</a></span>
+<span class="normal"><a href="#__codelineno-0-5">5</a></span>
+<span class="normal"><a href="#__codelineno-0-6">6</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1"></a><span class="c1"># 训练一步，obs 和 action 来自同一批示范</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2"></a><span class="n">x1</span> <span class="o">=</span> <span class="n">action</span><span class="o">.</span><span class="n">flatten</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3"></a><span class="n">x0</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn_like</span><span class="p">(</span><span class="n">x1</span><span class="p">)</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4"></a><span class="n">tau</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">rand_like</span><span class="p">(</span><span class="n">x1</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">1</span><span class="p">])</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5"></a><span class="n">x</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">tau</span><span class="p">)</span> <span class="o">*</span> <span class="n">x0</span> <span class="o">+</span> <span class="n">tau</span> <span class="o">*</span> <span class="n">x1</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6"></a><span class="n">loss</span> <span class="o">=</span> <span class="p">((</span><span class="n">model</span><span class="p">(</span><span class="n">obs</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">tau</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">x1</span> <span class="o">-</span> <span class="n">x0</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>部署时没有专家终点。给定新观测，只能从噪声开始，用网络估计速度，再用 Euler 法更新位置。</p>
+<div class="arithmatex">\[
+x_{k+1}=x_k+\frac{1}{K}v_\theta(o_t,x_k,k/K),
+\qquad k=0,\ldots,K-1.
+\]</div>
+<p>这里的下标 <span class="arithmatex">\(k\)</span> 是离散积分步，<span class="arithmatex">\(x_K\)</span> 对应连续时间 <span class="arithmatex">\(\tau=1\)</span> 的生成结果。</p>
+<div class="language-python highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#__codelineno-1-1">1</a></span>
+<span class="normal"><a href="#__codelineno-1-2">2</a></span>
+<span class="normal"><a href="#__codelineno-1-3">3</a></span>
+<span class="normal"><a href="#__codelineno-1-4">4</a></span>
+<span class="normal"><a href="#__codelineno-1-5">5</a></span>
+<span class="normal"><a href="#__codelineno-1-6">6</a></span>
+<span class="normal"><a href="#__codelineno-1-7">7</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1"></a><span class="nd">@torch</span><span class="o">.</span><span class="n">no_grad</span><span class="p">()</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">sample</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">action_dim</span><span class="p">,</span> <span class="n">K</span><span class="p">):</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3"></a>    <span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">obs</span><span class="p">),</span> <span class="n">action_dim</span><span class="p">,</span> <span class="n">device</span><span class="o">=</span><span class="n">obs</span><span class="o">.</span><span class="n">device</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4"></a>    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">K</span><span class="p">):</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5"></a>        <span class="n">tau</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">new_full</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">obs</span><span class="p">),</span> <span class="mi">1</span><span class="p">),</span> <span class="n">k</span> <span class="o">/</span> <span class="n">K</span><span class="p">)</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6"></a>        <span class="n">x</span> <span class="o">=</span> <span class="n">x</span> <span class="o">+</span> <span class="n">model</span><span class="p">(</span><span class="n">obs</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">tau</span><span class="p">)</span> <span class="o">/</span> <span class="n">K</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7"></a>    <span class="k">return</span> <span class="n">x</span>
+</span></code></pre></div></td></tr></tbody></table></div>
+<h2 id="action-chunking">7. Action Chunking 为什么能让动作更连贯？<a class="headerlink" href="#action-chunking" title="Anchor link to this section for reference">¶</a></h2>
+<p>即使每一步都能从左右两种模式里采样，重新采样也可能让推杆刚往左走一步，下一步又改向右。<a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=16">L3 第 16 页</a>把生成对象换成一整段动作。</p>
+<div class="arithmatex">\[
+A_t=(a_t,\ldots,a_{t+H-1})\sim\pi_\theta(\cdot\mid o_t).
+\]</div>
+<p>在上面的 Flow Matching 代码里，把 <span class="arithmatex">\(x_1\)</span> 换成展平的 <span class="arithmatex">\(H\times d\)</span> 维动作块即可。这样一次采样可以选出一条内部连贯的路线。Action Chunking 也能配合 MSE 使用，但对两条路线逐位置取平均的问题仍然存在。</p>
+<p>下面把课件中执行完整动作块的方式扩展为只执行前 <span class="arithmatex">\(m\)</span> 步。以 <span class="arithmatex">\(H=4\)</span>、<span class="arithmatex">\(m=2\)</span> 为例，字母表示两次不同的预测。</p>
+<table>
+<thead>
+<tr>
+<th>预测时刻</th>
+<th><span class="arithmatex">\(t\)</span></th>
+<th><span class="arithmatex">\(t+1\)</span></th>
+<th><span class="arithmatex">\(t+2\)</span></th>
+<th><span class="arithmatex">\(t+3\)</span></th>
+<th><span class="arithmatex">\(t+4\)</span></th>
+<th><span class="arithmatex">\(t+5\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>观察 <span class="arithmatex">\(o_t\)</span> 后</td>
+<td><strong>A₁</strong></td>
+<td><strong>A₂</strong></td>
+<td>A₃</td>
+<td>A₄</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>观察 <span class="arithmatex">\(o_{t+2}\)</span> 后</td>
+<td></td>
+<td></td>
+<td><strong>B₁</strong></td>
+<td><strong>B₂</strong></td>
+<td>B₃</td>
+<td>B₄</td>
+</tr>
+</tbody>
+</table>
+<p>粗体是实际执行的动作。如果 A₂ 已经碰到方块，新的观测会反映这次接触，B₁ 就能替代原计划中的 A₃。</p>
+<p><strong>三个步数分别控制不同的事情。</strong> <span class="arithmatex">\(H\)</span> 决定一次预测多远，<span class="arithmatex">\(m\)</span> 决定多久重新看一次环境，<span class="arithmatex">\(K\)</span> 决定生成一个动作块要做多少次积分。增大 <span class="arithmatex">\(K\)</span> 不会让机器人多执行一步。</p>
+<h2 id="8">8. 怎样让同一批数据教会策略更多任务？<a class="headerlink" href="#8" title="Anchor link to this section for reference">¶</a></h2>
+<h3 id="81">8.1 从纠偏数据到预训练<a class="headerlink" href="#81" title="Anchor link to this section for reference">¶</a></h3>
+<p><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=19">L3 第 19–23 页</a>重新讨论数据覆盖。驾驶时，可以让专家主动偏离后再回正，也可以用侧向相机模拟车辆偏离中心时的视角。后者还要配上相应的转向修正，否则模型看到偏移画面，标签却仍是直行。</p>
+<p>更广泛的预训练数据可以提供不同物体、视角和操作方式的经验。面向具体任务的微调数据则要说明当前机器人怎样控制、怎样才算完成任务。判断还缺哪类数据，可以先回看失败轨迹，找到策略第一次做错决定时的画面。</p>
+<h3 id="82-goal-conditioned-bc">8.2 Goal-conditioned BC 与目标重标注<a class="headerlink" href="#82-goal-conditioned-bc" title="Anchor link to this section for reference">¶</a></h3>
+<p><a href="https://rail.eecs.berkeley.edu/deeprlcourse-sp26/static/slides/lec-3.pdf#page=26">L3 第 26–30 页</a>提出一个问题。机器人想去 A，最后却到了 B。这条轨迹对“如何到 A”帮助有限，但它确实演示了一种到 B 的走法。</p>
+<p>把轨迹终点 <span class="arithmatex">\(s_T\)</span> 当作实际达成的目标 <span class="arithmatex">\(g\)</span>，给每一步都补上同一个目标标签，得到</p>
+<div class="arithmatex">\[
+(s_0,g,a_0),\ldots,(s_{T-1},g,a_{T-1}),
+\qquad g=s_T.
+\]</div>
+<p>训练 <span class="arithmatex">\(\pi_\theta(a\mid s,g)\)</span> 后，同一起点下通往不同终点的动作就有了区分依据。重复“采样目标、尝试执行、按实际终点重标注、重新训练”，可以利用原本会被丢弃的尝试。</p>
+<p>课件问这里有哪两处分布偏移。一处是策略运行时访问的<strong>状态</strong>可能偏离示范，另一处是部署时指定的<strong>目标</strong>可能很少在训练中达成。若机器人从未到过 A，把去往 B 的轨迹都标成成功到达 B，也不会凭空产生到 A 的示范。</p>
+<h2 id="9-hw1">9. 回到 HW1，怎样定位一次失败？<a class="headerlink" href="#9-hw1" title="Anchor link to this section for reference">¶</a></h2>
+<table>
+<thead>
+<tr>
+<th>观察到的现象</th>
+<th>优先检查</th>
+<th>可以做的对照</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>同一张图上，预测动作总指向两条路线中间</td>
+<td>动作分布是否多峰</td>
+<td>固定观测，多次采样并画出动作终点，与 MSE 输出比较</td>
+</tr>
+<tr>
+<td>单步方向合理，连续执行却左右摇摆</td>
+<td>相邻动作是否协调</td>
+<td>固定执行步数，比较单步预测和联合预测</td>
+</tr>
+<tr>
+<td>方块被碰偏后，推杆还在执行旧计划</td>
+<td>反馈是否太慢</td>
+<td>固定预测长度，缩短每次执行的步数</td>
+</tr>
+<tr>
+<td>在专家轨迹上很准，一旦偏离就无法恢复</td>
+<td>示范是否覆盖偏离状态</td>
+<td>从相同偏移量起步，比较加入纠偏示范前后的成功率</td>
+</tr>
+</tbody>
+</table>
+<p><a href="../../lab/hw1-imitation-learning/">HW1 · Imitation Learning</a> 可以先对比 MSE 与 Flow Matching，再单独改变动作块的执行长度。分别记录验证损失和闭环成功率。两种训练损失的预测目标不同，数值不能直接比较。</p>
+<p>到这里，策略的学习信号仍来自示范。假设机器人自己发现一种专家没演示过的推法，完成任务更快，该怎样提高这种行为的概率？下一节 <a href="../policy-gradients/">Policy Gradients &amp; Actor-Critic</a> 从轨迹回报出发回答这个问题。</p>
+<h2 id="_1">延伸阅读<a class="headerlink" href="#_1" title="Anchor link to this section for reference">¶</a></h2>
+<ul>
+<li><a href="https://proceedings.mlr.press/v15/ross11a.html">DAgger · Ross et al.</a></li>
+<li><a href="https://arxiv.org/abs/2210.02747">Flow Matching for Generative Modeling</a></li>
+<li><a href="https://arxiv.org/abs/2303.04137">Diffusion Policy</a></li>
+<li><a href="https://arxiv.org/abs/2304.13705">ACT · Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware</a></li>
+</ul>
+
+
+
+
+
+
+
+  
+    
+  
+  
+    
+  
+
+
+  <aside class="md-source-file">
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="最后更新">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"></path></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月28日 16:33:48 UTC">2026年12月28日</span>
+  </span>
+
+    
+    
+      
+  <span class="md-source-file__fact">
+    <span class="md-icon" title="创建日期">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14.47 15.08 11 13V7h1.5v5.25l3.08 1.83c-.41.28-.79.62-1.11 1m-1.39 4.84c-.36.05-.71.08-1.08.08-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8c0 .37-.03.72-.08 1.08.69.1 1.33.32 1.92.64.1-.56.16-1.13.16-1.72 0-5.5-4.5-10-10-10S2 6.5 2 12s4.47 10 10 10c.59 0 1.16-.06 1.72-.16-.32-.59-.54-1.23-.64-1.92M18 15v3h-3v2h3v3h2v-3h3v-2h-3v-3z"></path></svg>
+    </span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="2026年12月28日 16:33:48 UTC">2026年12月28日</span>
+  </span>
+
+    
+    
+    
+  </aside>
+
+
+  
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  回到页面顶部
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright © JintaoXu
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tracking", "navigation.instant", "navigation.tabs", "navigation.indexes", "navigation.top", "content.action.edit", "content.action.view", "content.code.copy", "search.suggest", "search.highlight", "search.share", "toc.follow"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../../js/extra.js"></script>
+      
+        <script src="../../../../js/tablesort.js"></script>
+      
+        <script src="../../../../js/mathjax.js"></script>
+      
+        <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+        <script src="https://unpkg.com/tablesort@5.3.0/dist/tablesort.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

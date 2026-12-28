@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ELBO Gap</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:#101b29;color:#dfebf5;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,label,section{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button{color:#7edccc;border:1px solid #507680;border-radius:6px;background:#203950;padding:4px 9px;font:inherit;cursor:pointer}
+label{margin:14px 0}
+input{min-width:40px;flex:1;accent-color:#7edccc}
+section{margin-top:10px}
+.track{height:12px;background:#293e55;display:flex;overflow:hidden;border-radius:5px;margin-top:4px}
+#bound{background:#92baff}
+#gap{background:#ffc36d}
+#evidence{background:#7edccc}
+footer{margin-top:12px;font-size:13px;color:#b9cce0}
+</style>
+<header><b>VAE Loss</b><button>Match Posterior</button></header>
+<label>q(Left | x)<input type="range" min="0" max="100" value="50"><output></output></label>
+<section><span>Reconstruction Loss</span><span id="rec"></span></section>
+<section><span>KL Regularization</span><span id="reg"></span></section>
+<section><span>NLL</span><span id="nll"></span></section>
+<div class="track"><div id="evidence"></div></div>
+<section><span>Negative ELBO</span><span id="loss"></span></section>
+<div class="track"><div id="bound"></div><div id="gap"></div></div>
+<footer aria-live="polite"></footer>
+<script>
+const slider=document.querySelector('input')
+const term=(q,p)=>q===0?0:q*Math.log(q/p)
+function update(){
+  const q=slider.valueAsNumber/100
+  const nll=-Math.log(.5), kl=Math.max(0,term(q,.8)+term(1-q,.2))
+  const rec=-q*Math.log(.8)-(1-q)*Math.log(.2)
+  const reg=term(q,.5)+term(1-q,.5)
+  const total=rec+reg
+  document.querySelector('#rec').textContent=rec.toFixed(3)
+  document.querySelector('#reg').textContent=reg.toFixed(3)
+  document.querySelector('output').textContent=q.toFixed(2)
+  document.querySelector('#nll').textContent=nll.toFixed(3)
+  document.querySelector('#loss').textContent=total.toFixed(3)
+  for(const id of ['evidence','bound','gap']){
+    document.getElementById(id).style.width=100*(id==='gap'?kl:nll)/Math.log(10)+'%'
+  }
+  document.querySelector('footer').textContent='橙色部分为 ELBO Gap = '+kl.toFixed(3)+' nats。'+(q===.8?'此时 ELBO 等于 Log-Likelihood。':'调节滑块，观察两条横条何时等长。')
+}
+slider.oninput=update
+document.querySelector('button').onclick=()=>{slider.value=80;update()}
+update()
+</script>
+</html>
