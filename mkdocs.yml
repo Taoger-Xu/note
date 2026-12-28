@@ -192,6 +192,15 @@ nav:
               - HW3 · Q-Learning & Actor-Critic: course/cs285/lab/hw3-dqn-sac.md
               - HW4 · LLM RL: course/cs285/lab/hw4-llm-rl.md
               - HW5 · Offline RL: course/cs285/lab/hw5-offline-rl.md
+      - CMU 10-799:
+          - course/cmu10799/index.md
+          - Lecture:
+              - Generative Modeling: course/cmu10799/lecture/basics.md
+              - Diffusion & Score: course/cmu10799/lecture/diffusion.md
+              - Flow Matching: course/cmu10799/lecture/flow.md
+              - Sampling & Acceleration: course/cmu10799/lecture/sampling.md
+              - Controllable Generation: course/cmu10799/lecture/guidance.md
+              - Discrete Generation: course/cmu10799/lecture/discrete.md
       - CMU Agent: course/cmu-agent/index.md
       - CS329Z:
           - course/cs329z/index.md
