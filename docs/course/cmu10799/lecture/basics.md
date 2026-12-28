@@ -81,65 +81,74 @@ $$
 
 ## 2. How to Learn a Distribution?
 
-我们想让 $p_\theta$ 接近 $p_{\mathrm{data}}$，但手里只有 $N$ 条记录。**怎样把这个目标变成一个可以用数据算出来的 Loss？**
+**给定一组数据，如何通过训练让模型分布 $p_\theta$ 逼近真实数据分布 $p_{\text{data}}$？**
 
-### 2.1 KL Divergence：怎样衡量差距？
+### 2.1 KL Divergence：如何衡量分布差异？
 
-假设机器人绕开障碍物时，一半从左走，一半从右走。如果模型几乎从不选择左边，它就很难解释一半的真实记录。我们可以用 KL Divergence 衡量这种差距：
+我们的目标是：
 
 $$
-\min_\theta D_{\mathrm{KL}}(p_{\mathrm{data}}\Vert p_\theta).
+p_\theta(x)\approx p_{\text{data}}(x)
 $$
 
-KL Divergence 非负，两个分布相同时为零。问题是，连 $p_{\mathrm{data}}$ 的表达式都不知道，怎么优化它？
+可以使用 KL Divergence 衡量两个分布之间的差异：
 
-### 2.2 Maximum Likelihood Estimation：怎样用已有数据？
+$$
+\min_\theta D_{\mathrm{KL}}(p_{\text{data}}\Vert p_\theta)
+$$
 
-把 KL Divergence 展开：
+KL Divergence 越小，说明两个分布越接近。
+
+但问题是，我们并不知道 $p_{\text{data}}$ 的具体表达式，如何优化？
+
+### 2.2 Maximum Likelihood Estimation：如何利用已有数据？
+
+展开 KL Divergence：
 
 $$
 \begin{aligned}
-D_{\mathrm{KL}}(p_{\mathrm{data}}\Vert p_\theta)
-&=\underbrace{\mathbb E_{p_{\mathrm{data}}}[\log p_{\mathrm{data}}(X)]}_{\text{Constant w.r.t. }\theta}\\
-&\quad-\mathbb E_{p_{\mathrm{data}}}[\log p_\theta(X)].
+D_{\mathrm{KL}}(p_{\text{data}}\Vert p_\theta)
+&=\underbrace{\mathbb E_{p_{\text{data}}}[\log p_{\text{data}}(x)]}_{\text{Constant w.r.t. }\theta}\\
+&\quad-\mathbb E_{p_{\text{data}}}[\log p_\theta(x)]
 \end{aligned}
 $$
 
-第一项不随 $\theta$ 改变，可以在优化时忽略。要让差距变小，只需让第二行中被减去的 **Expected Log-Likelihood** 变大。
+第一项与模型参数 $\theta$ 无关，可以在优化时忽略。
 
-虽然不知道真实分布，但我们可以用手头 $N$ 条独立采集的记录来估计这个平均值：
-
-$$
-\mathbb E_{p_{\mathrm{data}}}[\log p_\theta(X)]
-\approx \frac1N\sum_{i=1}^N\log p_\theta(x_i).
-$$
-
-选择让右侧最大的一组参数，就是 **Maximum Likelihood Estimation（MLE）**。例如，只考虑方向时，如果 100 条记录里有 53 条左绕，MLE 给出的左绕概率就是 0.53。
-
-### 2.3 Negative Log-Likelihood：怎样训练模型？
-
-为了用 Gradient Descent 最小化 Loss，给平均 Log-Likelihood 加一个负号，得到 **Negative Log-Likelihood（NLL）**：
+因此，最小化 KL Divergence 等价于：
 
 $$
-\boxed{\mathcal L_{\mathrm{NLL}}(\theta)
-=-\frac1N\sum_{i=1}^N\log p_\theta(x_i).}
+\max_\theta \mathbb E_{x\sim p_{\text{data}}}[\log p_\theta(x)]
 $$
 
-现在只需计算模型给每条记录的 $p_\theta(x_i)$，就能更新 $\theta$。但即使 NLL 已经最小，模型也可能学不到两条路线。
+虽然不知道真实分布，但是我们拥有从中采集的样本，因此可以使用 Sample Average 近似 Expectation：
 
-#### Gaussian Fit 交互实验 {#gaussian-fit}
+$$
+\boxed{
+\max_\theta \frac1N\sum_{i=1}^{N}\log p_\theta(x_i)
+}
+$$
 
-把方向换成具体的横向位移。假设左右两条路线分别集中在 $-2$ 和 $+2$ 附近，各占一半，Standard Deviation 都是 $0.3$。下图用一个 Gaussian 拟合这个双峰分布。
+这就是 Maximum Likelihood Estimation（MLE）。
 
-<iframe src="../../assets/distribution.html" title="Gaussian Fit · 调整 Mean 和 Standard Deviation，比较 Expected NLL" loading="lazy" style="width:100%;height:386px;border:0;border-radius:12px"></iframe>
+直观理解就是，**让模型尽可能提高真实数据出现的 Likelihood。**
 
-先把 $\mu$ 移到左峰，再减小 $\sigma$。左侧拟合得更好，右侧却越来越难解释，Expected NLL 随之升高。点击 **Fit Gaussian** 查看最优解。即使此时 Expected NLL 最低，模型仍把最可能的位置放在了两条路线中间。
+### 2.3 Negative Log-Likelihood：如何训练模型？
 
-这说明，**NLL 告诉我们怎样选参数，模型结构决定了能表示哪些分布。** 接下来先看 Autoregressive Models 怎样把复杂的 $p_\theta(x)$ 拆成容易计算的小问题。
+由于神经网络通常使用 Gradient Descent 最小化 Loss，因此将上述目标取负：
+
+$$
+\boxed{
+\mathcal L_{\mathrm{NLL}}
+=-\frac1N\sum_{i=1}^{N}\log p_\theta(x_i)
+}
+$$
+
+现在，我们就得到了一个可以直接用于训练神经网络的 Loss Function。
 
 ## 3. Autoregressive Models
 
-### 3.1 Chain Rule
+要计算 NLL，我们需要知道 $p_\theta(x)$。如果 $x$ 是一段包含许多 Token 的文本，如何计算整段文本出现的概率？\n\n### 3.1 Chain Rule
 
 将一条记录写成 $x=(x_1,\ldots,x_T)$。这里的下标表示同一条记录内部的位置。由 Chain Rule 可得
 
@@ -179,13 +188,13 @@ $$
 
 Chain Rule 可以按不同顺序分解同一个 Joint Distribution。实现时需要选定顺序，标准的逐项生成还要等待前面的位置完成。把大图按像素展开，串行步骤会很长。
 
-回到左右绕行。决定向左还是向右，已经能解释整条路径的许多细节。**能否先抽取决定全局结构的变量，再让网络一次生成所有细节？**
+如果不逐个生成 Token，能否先学习决定数据整体特征的 Latent Variable，再根据它生成完整的数据？
 
 ## 4. Latent Variable Models & VAE
 
-回到第 2 节。一个 Gaussian 装不下左右两条路线，但如果提前知道机器人选了哪一侧，描述它在这一侧的位置就容易多了。
+假设观测到的数据为 $x$，影响数据生成过程、但无法直接观测的变量为 $z$。我们称 $z$ 为 **Latent Variable**。
 
-这就是 Latent Variable Model 的出发点。先用 $z$ 表示一次看不见的选择，再描述给定 $z$ 后会看到什么。理解 VAE 需要区分两个方向：
+引入 $z$ 后，需要区分两个方向：
 
 | 方向 | 已知什么？ | 想得到什么？ |
 | --- | --- | --- |
@@ -194,9 +203,19 @@ Chain Rule 可以按不同顺序分解同一个 Joint Distribution。实现时�
 
 **生成时可以先选原因，再生成结果。训练时手里通常只有结果，怎样知道应该让 Decoder 从哪个 $z$ 学着还原它？**
 
-### 4.1 Latent Variable：先选方向，再决定偏移量
+### 4.1 Latent Variable：如何表示复杂分布？
 
-假设我们只记录了横向位移 $x$，没有记录机器人原本打算从哪边绕。用 $z=-1$ 和 $z=+1$ 表示左右两种意图。一个能生成第 2 节双峰的模型是
+假设一组数据来自两个 Gaussian Distribution。它们的 Mean 分别为 $-2$ 和 $2$，Standard Deviation 都是 $0.3$，各占一半。
+
+#### Gaussian Fit 交互实验 {#gaussian-fit}
+
+如果只用一个 Gaussian Distribution 拟合这组数据，最小化 NLL 能否得到原来的双峰分布？
+
+<iframe src="../../assets/distribution.html" title="Gaussian Fit · 调整 Mean 和 Standard Deviation，比较 Expected NLL" loading="lazy" style="width:100%;height:386px;border:0;border-radius:12px"></iframe>
+
+点击 **Fit Gaussian**。即使 Expected NLL 达到最小值，单个 Gaussian 仍然只有一个峰。
+
+我们可以引入 $z\in\{-1,+1\}$，表示每个样本来自哪个 Gaussian。先采样 $z$，再根据 $z$ 采样 $x$：
 
 $$
 \underbrace{p(z=-1)=p(z=+1)=\tfrac12}_{\text{Prior}},
@@ -206,7 +225,7 @@ $$
 
 例如，先抽到 $z=-1$，再从中心为 $-2$ 的 Gaussian 中抽到 $x=-1.8$。记录里只有 $-1.8$，看不到产生它的 $z$。这就是这里的 **Latent Variable**。
 
-先选一侧再抽取位置，可以生成左右两条路线。若想知道模型给某个指定位置分配了多大的 Density，就必须考虑两侧都可能产生它：
+由于两个 Gaussian 都可能生成同一个 $x$，计算 $p_\theta(x)$ 时，需要将两种情况加权求和：
 
 $$
 p_\theta(x)=
@@ -218,18 +237,18 @@ $$
 
 ### 4.2 Prior 与 Posterior：看到记录后，判断如何改变？
 
-为了能手算，暂时把精确位移换成一个传感器读数。下文的 $x$ 表示传感器报告「向左」，$z$ 仍表示机器人的真实意图。假设传感器有 80% 的机会报告正确方向。
+为了方便计算，仍用 $z$ 表示样本来自左侧还是右侧的 Gaussian。假设我们只能看到一个带有误差的标签，它有 80% 的概率标对。下面用 $x$ 表示观测到的标签为「左」。
 
 | $z$ | Prior $p(z)$ | Decoder $p_\theta(x\mid z)$ | Joint $p_\theta(x,z)$ |
 | --- | --- | --- | --- |
-| 左绕 | 0.5 | 0.8 | 0.4 |
-| 右绕 | 0.5 | 0.2 | 0.1 |
+| 左侧 | 0.5 | 0.8 | 0.4 |
+| 右侧 | 0.5 | 0.2 | 0.1 |
 
 同一张表可以回答三个问题。
 
-1. **Prior**：还没看传感器时，左绕的可能性是 $0.5$。
-2. **Evidence**：看到「向左」这条报告的可能性是 $p_\theta(x)=0.4+0.1=0.5$。
-3. **Posterior**：已经看到「向左」后，真实意图是左绕的可能性变为 $0.4/0.5=0.8$。
+1. **Prior**：还没看到标签时，样本来自左侧的概率是 $0.5$。
+2. **Evidence**：观测到标签为「左」的概率是 $p_\theta(x)=0.4+0.1=0.5$。
+3. **Posterior**：已知标签为「左」，样本来自左侧的概率变为 $0.4/0.5=0.8$。
 
 这一步用到 Bayes’ Rule：
 
@@ -239,11 +258,11 @@ p_\theta(z\mid x)=
 {\underbrace{p_\theta(x)}_{\text{Evidence}}}.
 $$
 
-即使知道报告是什么，也不能确定真实方向。一个好的 Encoder 应该保留这种不确定性，例如给左右两种解释分别分配 80% 和 20% 的权重。
+即使知道标签，也不能确定样本来自哪个 Gaussian。一个好的 Encoder 应该保留这种不确定性，例如给左右两种解释分别分配 80% 和 20% 的权重。
 
 ### 4.3 Variational Inference：为什么需要单独训练 Encoder？
 
-把传感器读数换成一张卧室照片。用连续向量 $z$ 表示影响画面的隐藏因素。给定一个 $z$，Decoder 可以生成一张图片。要评价一张指定的图片，则要把所有可能的解释加起来：
+如果观测到的 $x$ 是一张卧室照片。用连续向量 $z$ 表示影响画面的隐藏因素。给定一个 $z$，Decoder 可以生成一张图片。要评价一张指定的图片，则要把所有可能的解释加起来：
 
 $$
 p_\theta(x)=\int p(z)p_\theta(x\mid z)\,dz.
@@ -350,7 +369,7 @@ $$
 
 #### 交互实验：让 Encoder 自己找到 0.8
 
-回到第 4.2 节的传感器。令 $r=q_\phi(z=\text{左}\mid x)$。从表中读取 Decoder 给出的 0.8、0.2 和 Prior 给出的 0.5，就能算出
+回到第 4.2 节的例子。令 $r=q_\phi(z=\text{左}\mid x)$。从表中读取 Decoder 给出的 0.8、0.2 和 Prior 给出的 0.5，就能算出
 
 $$
 \begin{aligned}
@@ -476,9 +495,9 @@ $$
 
 <iframe src="../../assets/distribution.html#collapse" title="Mode Collapse · 调节 Generator 分配给左峰的概率" loading="lazy" style="width:100%;height:348px;border:0;border-radius:12px"></iframe>
 
-点击 **Collapse**，把左峰权重从 0.5 降到 0。右峰的位置和宽度没有变，单看一条右绕动作依然合理，但左绕动作消失了。图中手动改变 Gaussian Mixture 的权重，用来说明 Mode Collapse 的结果，并未模拟 GAN 的训练过程。
+点击 **Collapse**，把左峰权重从 0.5 降到 0。右峰的位置和宽度没有变，但模型只能生成右侧的样本。图中手动改变 Gaussian Mixture 的权重，用来说明 Mode Collapse 的结果，并未模拟 GAN 的训练过程。
 
-对照第 2 节，单个 Gaussian 会在两条路线中间生成不合理的动作，发生 Mode Collapse 的 Generator 则可能只生成一条合理路线。只看几张漂亮的图片，很难发现第二类问题。
+对照[第 4.1 节](#gaussian-fit)，单个 Gaussian 会在两个峰之间生成过多样本，发生 Mode Collapse 的 Generator 则可能只生成其中一个峰附近的样本。只看几张漂亮的图片，很难发现第二类问题。
 
 ## 6. Why Diffusion Models?
 

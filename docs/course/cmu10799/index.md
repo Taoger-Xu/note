@@ -64,7 +64,7 @@ $$
 | [05 · Controllable Generation](lecture/guidance.md) | 如何指定绕行方向，又保留动作多样性？ | L7–L9、L11 |
 | [06 · Discrete Generation](lecture/discrete.md) | 如果只能输出左、右等符号，速度如何定义？ | L12–L13 |
 
-想接着 [CS285 的 Flow Policies](../cs285/lecture/imitation-learning.md#flow-matching) 学习，可以先看[Flow Matching](lecture/flow.md) 的推导和交互实验。关注推理效率，可以对照[Sampling](lecture/sampling.md) 的采样预算与 [Guidance](lecture/guidance.md) 的引导开销。
+理解 [Flow Matching](lecture/flow.md) 时，可以先看[分布如何演化](lecture/flow.md#experiment)，再比较[训练路径与生成轨迹](lecture/flow.md#paths)。关注推理效率，可以对照[Sampling](lecture/sampling.md) 的采样预算与 [Guidance](lecture/guidance.md) 的引导开销。
 
 ## 课程资料
 
