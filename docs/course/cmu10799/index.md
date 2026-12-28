@@ -6,19 +6,43 @@ comments: false
 
 # CMU 10-799 · Diffusion & Flow Matching
 
-假设机器人遇到一块障碍物。专家一半从左绕，一半从右绕。把两种动作取平均，机器人反而会撞上去。**怎样从一团简单的随机噪声里，采出一条合理的路线？**
+假设我们收集了 $N$ 张真实图片，把它们看作从某个未知分布独立采样得到的数据集：
 
-这组笔记按问题重组 [CMU 10-799 · Spring 2026](https://kellyyutonghe.github.io/10799S26/) 的课程内容。前五篇用横向位移的双峰分布解释连续生成，最后一篇把左右选择写成离散符号，看看哪些方法还能沿用。
+$$
+\mathcal D=\{x_1,\ldots,x_N\},\qquad
+x_i\overset{\mathrm{i.i.d.}}{\sim}p_{\mathrm{data}}.
+$$
+
+我们能看到每张图片，却不知道真实数据分布 $p_{\mathrm{data}}$。**如何从有限样本中学习这个分布，并生成训练集中没有出现过、又符合数据规律的新样本？**
+
+这组笔记按三个问题梳理 [CMU 10-799 · Spring 2026](https://kellyyutonghe.github.io/10799S26/) 的课程内容。
+
+## 从数据集到生成模型
+
+**1. 学习分布（Distribution Learning）**　从数据集中等概率抽取一张图片，得到的是经验分布 $\hat p_N$ 的样本。反复抽取只能得到已有图片。我们希望学到一个模型分布 $p_\theta$，使它也能描述未见过的真实样本。
+
+**2. 变换分布（Distribution Transformation）**　标准高斯分布容易采样。我们可以学习一个生成过程 $G_\theta$，把简单的随机输入逐步变成具有真实数据特征的样本。
+
+$$
+z\sim\mathcal N(0,I)
+\quad\xrightarrow{\ G_\theta\ }\quad
+\tilde x\sim p_\theta,
+\qquad p_\theta\approx p_{\mathrm{data}}.
+$$
+
+这里 $G_\theta$ 表示完整的采样过程，可以包含多次网络调用，也可以在中途引入新的随机噪声。$p_\theta$ 是重复运行这个过程得到的输出分布。
+
+**3. 高效、可控地采样（Efficient Sampling）**　如果每张图片都需要上百次网络调用，能否用更少的步骤保持质量？如果用户指定了图片内容，又该怎样从条件分布 $p_\theta(x\mid c)$ 中采样？
 
 ## Roadmap
 
-[![从高斯噪声到双峰分布，比较噪声、Score 与速度预测，再学习采样加速、条件控制和离散生成](assets/cmu10799-roadmap.png)](assets/cmu10799-roadmap.svg)
+[![从有限样本学习未知分布，比较噪声、Score 与速度预测，再学习采样加速、条件控制和离散生成](assets/cmu10799-roadmap.png)](assets/cmu10799-roadmap.svg)
 
 点击图片查看矢量图。上半部分比较网络学习的量，下半部分按生成速度、条件和数据类型选择方法。
 
 ## 为什么有这么多种预测目标？
 
-训练时我们手里有真实动作，可以人为加噪或构造中间位置。生成时手里只有噪声，必须靠网络估计下一步怎样走。
+训练时，我们可以给真实样本加上已知噪声，或者在噪声与样本之间构造一条路径。这样，即使不知道真实概率密度，也能为网络构造监督信号。
 
 | 方法 | 给定中间位置和时间，网络估计什么？ | 生成时怎样用？ |
 | --- | --- | --- |
@@ -32,7 +56,7 @@ comments: false
 
 | 笔记 | 核心问题 | 原课讲次 |
 | --- | --- | --- |
-| [01 · Generative Modeling](lecture/basics.md) | 为什么最小平方误差会把左右两条路平均掉？ | L1 |
+| [01 · Generative Modeling](lecture/basics.md) | 如何从有限样本学习未知分布？预测均值会丢失什么？ | L1 |
 | [02 · Diffusion & Score](lecture/diffusion.md) | 已知怎样加噪，如何学会反向生成？ | L2、L4 |
 | [03 · Flow Matching](lecture/flow.md) | 单条训练路径是直线，生成轨迹为什么会弯曲？ | L5 |
 | [04 · Sampling & Acceleration](lecture/sampling.md) | 怎样用更少的网络调用保住两个峰？ | L6、L10 |
