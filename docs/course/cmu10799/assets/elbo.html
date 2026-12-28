@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ELBO 和后验误差</title>
+<title>ELBO Gap</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:14px;background:#101b29;color:#dfebf5;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -17,11 +17,11 @@ section{margin-top:10px}
 #evidence{background:#7edccc}
 footer{margin-top:12px;font-size:13px;color:#b9cce0}
 </style>
-<header><b>固定生成模型</b><button>匹配后验</button></header>
-<label>q(左 | x)<input type="range" min="0" max="100" value="50"><output></output></label>
-<section><span>负对数似然</span><span id="nll"></span></section>
+<header><b>Fixed Model</b><button>Match Posterior</button></header>
+<label>q(Left | x)<input type="range" min="0" max="100" value="50"><output></output></label>
+<section><span>NLL</span><span id="nll"></span></section>
 <div class="track"><div id="evidence"></div></div>
-<section><span>负 ELBO</span><span id="loss"></span></section>
+<section><span>Negative ELBO</span><span id="loss"></span></section>
 <div class="track"><div id="bound"></div><div id="gap"></div></div>
 <footer aria-live="polite"></footer>
 <script>
@@ -37,7 +37,7 @@ function update(){
   for(const id of ['evidence','bound','gap']){
     document.getElementById(id).style.width=100*(id==='gap'?kl:nll)/Math.log(10)+'%'
   }
-  document.querySelector('footer').textContent='橙色部分为后验 KL = '+kl.toFixed(3)+' nats。'+(q===.8?'此时 ELBO 等于对数似然。':'调节滑块，观察两条横条何时等长。')
+  document.querySelector('footer').textContent='橙色部分为Posterior KL = '+kl.toFixed(3)+' nats。'+(q===.8?'此时 ELBO 等于Log-Likelihood。':'调节滑块，观察两条横条何时等长。')
 }
 slider.oninput=update
 document.querySelector('button').onclick=()=>{slider.value=80;update()}
