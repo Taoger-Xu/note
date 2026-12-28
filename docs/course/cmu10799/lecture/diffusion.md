@@ -8,40 +8,157 @@ comments: false
 
 [CMU 10-799 · Lecture 2 原课件](https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf) · [课程录像与阅读材料](https://kellyyutonghe.github.io/10799S26/schedule/)
 
-给一张照片加上自己生成的 Gaussian Noise，再训练一个网络预测这份 Noise。乍看之下，这只能教会网络修复照片。**为什么训练结束后，给它一团全新的 Noise，它却能一步步生成一张从未见过的照片？**
+[上一讲](basics.md#gaussian-fit)里，机器人绕开障碍物时可以从左侧走，也可以从右侧走。如果只预测平均位置，两条路线就会被合到中间。**怎样从一团 Gaussian Noise 出发，生成左右两种都合理的路线？**
 
-关键在于，预测 Noise 就提供了计算反向一步所需的 Mean。训练时可以直接构造这一步的监督信号，生成时便能把同一个网络反复用在不同的 Noise Level 上。
+DDPM 把这个问题拆成许多小步。训练时，我们知道原始位置，也知道加进去了多少 Noise。生成时，我们只拿到当前位置，让同一个网络反复估计怎样退回一步。
 
 ```mermaid
-flowchart TD
-    A[Data x₀] --> B[Fixed Forward Process]
-    B --> C[Sample xₜ at any t]
-    C --> D[Posterior given xₜ and x₀]
-    E[VAE · ELBO] --> F[Match Reverse Transitions]
-    D --> F
-    F --> G[Mean Prediction]
-    G --> H[Noise Prediction]
-    H --> I[Ancestral Sampling]
+flowchart LR
+    A[Clean Data] -->|Add Noise| B[Noisy Data]
+    B -->|Add Noise| C[Nearly Gaussian]
+    C -->|Denoise| B
+    B -->|Denoise| A
+    style A fill:#246347,color:#fff
     style B fill:#285477,color:#fff
-    style F fill:#875622,color:#fff
-    style H fill:#246347,color:#fff
+    style C fill:#875622,color:#fff
 ```
 
-## 1. From VAE to Diffusion
+从左向右是我们预先规定的 **Forward Process**。从右向左是模型要学习的 **Reverse Process**。生成时会重新抽取起点，因此目标是恢复原来的数据分布，无须找回训练集中的某一条路线。
 
-### 1.1 VAE 已经能生成图片，为什么还要拆成多步？
+## 1. Forward Process：怎样构造训练输入？ {#forward}
 
-[Lecture 01](basics.md#elbo) 中，VAE 的 Encoder 用 $q_\phi(z\mid x)$ 描述一张图片可能对应哪些 $z$，Decoder 再用 $p_\theta(x\mid z)$ 解释这张图片。课件前半段先检查这两项怎样进入训练。
+### 1.1 每一步只加一点 Noise
+
+记 $x_0$ 为真实样本，$x_t$ 为第 $t$ 步的结果。预先选好 Noise Schedule，令 $\beta_t$ 表示这一步新加入的 Noise Variance，$\alpha_t=1-\beta_t$。每一步独立抽取 $\epsilon_t\sim\mathcal N(0,I)$：
 
 $$
-\mathrm{ELBO}(x)=
-\mathbb E_{q_\phi(z\mid x)}\log p_\theta(x\mid z)
--D_{\rm KL}(q_\phi(z\mid x)\Vert p(z)).
+x_t=\sqrt{\alpha_t}x_{t-1}+\sqrt{\beta_t}\epsilon_t.
 $$
 
-若 Decoder 使用固定方差的 Gaussian，第一项取负后，除常数和缩放外就是 Reconstruction MSE。若同一个 $z$ 仍对应多种细节，输出 Conditional Mean 容易把这些细节平均掉。Autoregressive Models 可以逐项生成，但长序列需要许多次串行调用。GAN 可以直接生成，却需要协调 Generator 与 Discriminator 的训练。
+例如 $\beta_t=0.01$，旧信号乘以 $\sqrt{0.99}$，新 Noise 乘以 $0.1$。反复做这件事，原始信号的影响逐渐减弱。
 
-DDPM 选择把生成过程沿 **Noise Level** 拆开。先构造从原图到 Noise 的许多中间状态，再让网络每次只学习怎样退回一步。
+### 1.2 训练时可以直接跳到第 900 步吗？
+
+可以。记 $\bar\alpha_t=\prod_{s=1}^{t}\alpha_s$，并约定 $\bar\alpha_0=1$。合并前 $t$ 步的独立 Gaussian Noise，就能直接从 $x_0$ 构造 $x_t$：
+
+$$
+\boxed{x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon},
+\qquad \epsilon\sim\mathcal N(0,I).
+$$
+
+只需区分两个量。$\alpha_t$ 管**当前一步**，$\bar\alpha_t$ 管**从起点到现在的累计效果**。公式里的 $\epsilon$ 代表前 $t$ 步合成并标准化后的 Noise，和最后一步单独加入的 $\epsilon_t$ 不同。
+
+??? note "为什么可以跳步？展开两步看一下"
+
+    $$
+    x_2=\sqrt{\alpha_2\alpha_1}x_0+
+    \sqrt{\alpha_2\beta_1}\epsilon_1+\sqrt{\beta_2}\epsilon_2.
+    $$
+
+    两份独立 Gaussian Noise 合并后，每一维的 Variance 为 $\alpha_2\beta_1+\beta_2=1-\alpha_2\alpha_1$。递推到第 $t$ 步，就得到上式。直接跳步和逐步加入 Noise 产生相同的 $q(x_t\mid x_0)$，但分别抽取各时刻的样本不会复原同一条轨迹。
+
+### 1.3 双峰实验：为什么生成可以从 Gaussian 开始？
+
+假设两条路线的横向位置分别集中在 $-2$ 和 $+2$，各占一半，各自的 Standard Deviation 为 $0.3$。向右拖动滑块，观察蓝绿色曲线怎样接近虚线。
+
+<iframe src="../../assets/ddpm.html" title="DDPM Forward Process · 两个 Gaussian 如何逐渐重叠" loading="lazy" style="width:100%;height:365px;border:0;border-radius:12px"></iframe>
+
+| 滑块 $1-\bar\alpha_t$ | 两侧中心 | 各自的 Standard Deviation |
+| --- | --- | --- |
+| 0 | $\pm2$ | 0.30 |
+| 0.75 | $\pm1$ | 0.88 |
+| 1 | 0 | 1.00 |
+
+当 $\bar\alpha_T$ 足够小时，左右两侧几乎完全重叠，$x_T$ 的分布接近 Standard Gaussian。**这就给了我们一个容易采样的起点。** 接下来要学的是怎样往回走。
+
+## 2. Training：网络究竟在预测什么？ {#noise-prediction}
+
+### 2.1 从一条记录构造一对输入和答案
+
+假设抽到右绕记录 $x_0=2$，选中的时刻满足 $\bar\alpha_t=0.36$，再抽到 $\epsilon=-0.5$。代入上一节的公式：
+
+$$
+x_t=0.6\times 2+0.8\times(-0.5)=0.8.
+$$
+
+| 角色 | 在这个例子里 |
+| --- | --- |
+| Input | 网络看到 $x_t=0.8$ 和时间 $t$ |
+| Target | 我们保留刚刚抽到的 $\epsilon=-0.5$ |
+| Prediction | 网络输出 $\epsilon_\theta(x_t,t)$ |
+| Loss | 若网络预测 $-0.3$，本次平方误差为 $(-0.3+0.5)^2=0.04$ |
+
+对不同的原始样本、时间步和 Noise 重复这个过程，就得到 DDPM 常用的 Simple Objective：
+
+$$
+\boxed{L_{\rm simple}=
+\mathbb E_{x_0,t,\epsilon}\|\epsilon-\epsilon_\theta(x_t,t)\|^2.}
+$$
+
+每次训练都可以随机挑一个 $t$。一张图片只需一次加噪、一次网络调用，便能得到一份训练信号。
+
+### 2.2 为什么预测 Noise 有用？
+
+把第 1 节的等式移项，用网络预测代替未知的 $\epsilon$，就能估计干净样本：
+
+$$
+\hat x_0=\frac{x_t-\sqrt{1-\bar\alpha_t}\,\epsilon_\theta(x_t,t)}
+{\sqrt{\bar\alpha_t}}.
+$$
+
+沿用刚才的数字，若预测恰好是 $-0.5$，就能算回 $(0.8+0.4)/0.6=2$。这说明预测 Noise 包含恢复原始信号所需的信息。
+
+**那为什么还要分很多步？** 同一个 $x_t$ 可能来自不同的 $x_0$。当两峰重叠时，网络无法确定原来走的是哪一侧。MSE 下的最优预测是给定 $x_t,t$ 的平均 Noise。用它一次性还原 $x_0$，得到的也只是 Conditional Mean，可能落在两条路线之间。
+
+DDPM 用这份预测计算**前一步可能出现在哪里**，然后从中抽取一个位置。这样就能保留不同的走法。
+
+## 3. Sampling：怎样从 Noise 生成新样本？
+
+### 3.1 先估计中心，再抽取下一步
+
+从 $x_T\sim\mathcal N(0,I)$ 开始，对 $t=T,\ldots,1$ 重复下面三步。
+
+1. **Predict**：把 $x_t,t$ 输入网络，得到 $\hat\epsilon=\epsilon_\theta(x_t,t)$。
+2. **Compute Mean**：按 Noise Schedule 对预测进行缩放，算出前一步的中心 $\mu_\theta$。
+3. **Sample**：在这个中心附近抽取 $x_{t-1}$，把结果交给下一轮。
+
+第二步的具体公式是
+
+$$
+\boxed{\mu_\theta(x_t,t)=\frac1{\sqrt{\alpha_t}}
+\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).}
+$$
+
+第三步可以写成
+
+$$
+x_{t-1}=\mu_\theta(x_t,t)+\sigma_t z,\qquad z\sim\mathcal N(0,I).
+$$
+
+这里使用固定的 $\sigma_t^2=\beta_t(1-\bar\alpha_{t-1})/(1-\bar\alpha_t)$。当 $t=1$ 时它等于零，直接返回最后的 Mean。
+
+### 3.2 已经在去噪，为什么还要加新的 Noise？
+
+$\hat\epsilon$ 帮我们定位前一步的中心，$z$ 则决定这次具体走向哪里。以前面的双峰为例，当 $x_t$ 恰好位于对称中心时，左右方向同样合理。只取 Mean 可能一直停在中心。从反向分布中采样，就有机会向两侧分开。
+
+| | Training | Sampling |
+| --- | --- | --- |
+| 起点 | 已知真实样本 $x_0$ | 新抽取的 $x_T$ |
+| 时间 | 随机选一步 $t$ | 从 $T$ 逐步退到 1 |
+| 网络输出 | 用来和已知 Noise 算 MSE | 用来计算 Reverse Mean |
+| 能否直接跳步？ | 能，已知 $x_0$ | 标准 DDPM 需要上一轮的输出 |
+
+这也回答了开头的问题。训练时，我们给真实样本加入已知 Noise，教会网络在不同时间做预测。生成时，网络每次提供一步更新所需的信息。重复采样，才得到完整的数据分布。
+
+如果你关心的是**为什么 Reverse Mean 恰好有这些系数**，可以继续读下面的推导。如果你关心的是**平均 Noise 与数据分布有什么关系**，可以直接读 [Score Matching](score.md#dsm)。
+
+---
+
+## 补充推导：从 ELBO 到 Noise Prediction {#derivation}
+
+### A. 为什么可以用 VAE 的 ELBO？
+
+[上一讲的 VAE](basics.md#elbo) 用一个 $z$ 解释观测。DDPM 把一整串带噪状态当作 Latent Variables，固定 Forward Process，学习相反方向的转移。
 
 | | Gaussian VAE | DDPM |
 | --- | --- | --- |
@@ -50,64 +167,6 @@ DDPM 选择把生成过程沿 **Noise Level** 拆开。先构造从原图到 Noi
 | Prior | 通常为 Standard Gaussian | $p(x_T)=\mathcal N(0,I)$ |
 | Decoder | 从 $z$ 生成 $x$ | 从 $x_T$ 开始，反复调用 $p_\theta(x_{t-1}\mid x_t)$ |
 
-### 1.2 先分清三个容易混淆的对象
-
-| 记号 | 已知条件 | 谁负责计算？ |
-| --- | --- | --- |
-| $q(x_t\mid x_{t-1})$ | 上一步的图 | 我们指定的 Forward Transition |
-| $q(x_{t-1}\mid x_t,x_0)$ | 当前图和原图 | 训练时可精确计算的 Posterior |
-| $p_\theta(x_{t-1}\mid x_t)$ | 当前图和时间 | 生成时实际调用的 Reverse Transition |
-
-中间一行能看到答案 $x_0$，最后一行看不到。训练的关键就是让前者指导后者。
-
-## 2. Forward Process：怎样直接得到任意时刻的图？ {#forward}
-
-### 2.1 One-step Transition
-
-令 $x_0\sim p_{\mathrm{data}}$。选定一串 $0 < \beta_t < 1$ 作为 Noise Schedule，记 $\alpha_t=1-\beta_t$。每一步独立抽取 $\epsilon_t\sim\mathcal N(0,I)$：
-
-$$
-x_t=\sqrt{\alpha_t}x_{t-1}+\sqrt{\beta_t}\epsilon_t.
-$$
-
-给定 $x_{t-1}$，这等价于
-
-$$
-q(x_t\mid x_{t-1})=\mathcal N(\sqrt{\alpha_t}x_{t-1},\beta_t I).
-$$
-
-为什么要把旧图乘以 $\sqrt{\alpha_t}$？如果某一维原来的 Variance 为 1，经过这一步，它仍为 $\alpha_t+\beta_t=1$。新 Noise 逐渐替代原始信息，同时整体尺度保持可控。
-
-### 2.2 Closed-form Sampling
-
-展开两步：
-
-$$
-x_2=\sqrt{\alpha_2\alpha_1}x_0+
-\sqrt{\alpha_2\beta_1}\epsilon_1+\sqrt{\beta_2}\epsilon_2.
-$$
-
-两份独立 Gaussian 的加权和仍是 Gaussian，其每维 Variance 为 $\alpha_2\beta_1+\beta_2=1-\alpha_2\alpha_1$。记 $\bar\alpha_0=1$、$\bar\alpha_t=\prod_{s=1}^{t}\alpha_s$，递推得到
-
-$$
-\boxed{x_t=\sqrt{\bar\alpha_t}x_0+\sqrt{1-\bar\alpha_t}\epsilon},
-\qquad \epsilon\sim\mathcal N(0,I).
-$$
-
-这里的 $\epsilon$ 表示前 $t$ 步合成并标准化后的 Noise，**它与最后一步的 $\epsilon_t$ 不同**。直接生成和逐步生成有相同的 $q(x_t\mid x_0)$，但为每个时刻独立重抽 $\epsilon$ 并不能复原同一条 Markov Chain。
-
-### 2.3 双峰实验：原来的两种选择去了哪里？
-
-沿用[上一讲的 Gaussian Mixture](basics.md#gaussian-fit)。两侧中心为 $\pm2$，各自的 Variance 为 $0.09$。加噪后，令 $a=\bar\alpha_t$，两个中心变成 $\pm2\sqrt a$，各自的 Variance 变成 $0.09a+1-a$。
-
-<iframe src="../../assets/ddpm.html" title="DDPM Forward Process · 两个 Gaussian 如何逐渐重叠" loading="lazy" style="width:100%;height:365px;border:0;border-radius:12px"></iframe>
-
-把滑块移到 $a=0.25$。两个中心已经移到 $\pm1$，各自的 Standard Deviation 约为 0.88。同一个 $x_t$ 开始可能来自两侧。继续减小 $a$，两团样本最终几乎无法区分。图中展示解析密度，$a=0$ 是理想极限，实际只需让 $\bar\alpha_T$ 足够小。
-
-这一步解释了为什么生成时可以从 Standard Gaussian 起步。它还没有回答沿哪条路径回来。
-
-## 3. Reverse Process：训练时究竟要匹配什么？
-
 生成时从 $p(x_T)$ 开始。用一个接收 $t$ 的共享网络参数化每一步：
 
 $$
@@ -115,8 +174,6 @@ p_\theta(x_{0:T})=p(x_T)\prod_{t=1}^T p_\theta(x_{t-1}\mid x_t).
 $$
 
 如果试图直接最大化 $\log p_\theta(x_0)$，就得对整条隐藏路径积分。与 VAE 相同，我们可以引入一个容易采样的 $q$。这里的 $q$ 就是已经指定好的 Forward Process。
-
-### 3.1 从整条路径的 ELBO 出发
 
 $$
 \log p_\theta(x_0)\ge
@@ -148,7 +205,15 @@ $$
 | $L_{t-1}$ · Transition Matching | 网络能否从 $x_t$ 预测前一步？ | 中间各步的主要学习信号 |
 | $L_0$ · Reconstruction | 从 $x_1$ 能否恢复原图？ | 单独的 Decoder NLL |
 
-### 3.2 为什么允许训练目标看到原图？
+### B. 为什么训练时能用生成时看不到的原图？
+
+| 记号 | 已知条件 | 谁负责计算？ |
+| --- | --- | --- |
+| $q(x_t\mid x_{t-1})$ | 上一步的图 | 我们指定的 Forward Transition |
+| $q(x_{t-1}\mid x_t,x_0)$ | 当前图和原图 | 训练时可精确计算的 Posterior |
+| $p_\theta(x_{t-1}\mid x_t)$ | 当前图和时间 | 生成时实际调用的 Reverse Transition |
+
+中间一行能看到答案 $x_0$，最后一行看不到。训练的关键就是让前者指导后者。
 
 考虑两条不同的干净轨迹，它们加噪后都可能经过 $x_t=0$。知道原始轨迹就能更准确地判断上一步在哪一侧。生成时没有原图，需要综合所有可能的来源：
 
@@ -159,7 +224,7 @@ $$
 
 训练中 $x_0$ 来自真实记录，$x_t$ 由它加噪得到。反复抽取这样的配对，就能在平均意义上学习反向转移。真实的 $q(x_{t-1}\mid x_t)$ 可能是多峰的。DDPM 用 Gaussian 近似每一小步，步子过大时，这个近似可能变差。
 
-## 4. Gaussian Posterior：为什么目标可以手算？
+### C. Gaussian Posterior 怎样算出来？
 
 对 $t\ge2$ 使用 Bayes’ Rule，并利用 Forward Process 的 Markov Property：
 
@@ -168,7 +233,7 @@ q(x_{t-1}\mid x_t,x_0)
 =\frac{q(x_t\mid x_{t-1})q(x_{t-1}\mid x_0)}{q(x_t\mid x_0)}.
 $$
 
-分子第一项来自第 2.1 节，第二项来自第 2.2 节。分母不随待求的 $y=x_{t-1}$ 变化，可以先并入常数。记 $A=\bar\alpha_{t-1}$，则
+分子第一项来自第 1.1 节，第二项来自第 1.2 节。分母不随待求的 $y=x_{t-1}$ 变化，可以先并入常数。记 $A=\bar\alpha_{t-1}$，则
 
 $$
 \begin{aligned}
@@ -203,9 +268,7 @@ $$
 
 于是 $q(x_{t-1}\mid x_t,x_0)=\mathcal N(\tilde\mu_t,\tilde\beta_t I)$。这给出了训练时的参考答案。问题只剩下，怎样让只看到 $x_t$ 和 $t$ 的网络预测这个 Mean？
 
-## 5. 从 ELBO 到 Noise Prediction {#noise-prediction}
-
-### 5.1 为什么 KL 可以写成 MSE？
+### D. 从 Mean Prediction 到 Noise Prediction
 
 选择 $p_\theta(x_{t-1}\mid x_t)=\mathcal N(\mu_\theta(x_t,t),\sigma_t^2I)$。当 $\sigma_t^2$ 固定且为正时，两个 Gaussian 的 KL 中依赖 $\theta$ 的只剩 Mean 之差：
 
@@ -214,31 +277,20 @@ L_{t-1}=\frac{1}{2\sigma_t^2}
 \|\tilde\mu_t-\mu_\theta(x_t,t)\|^2+C_t.
 $$
 
-### 5.2 如何换成预测 Noise？
-
 从 Closed-form Sampling 中解出 $x_0$：
 
 $$
 x_0=\frac{x_t-\sqrt{1-\bar\alpha_t}\epsilon}{\sqrt{\bar\alpha_t}}.
 $$
 
-代入第 4 节的 $\tilde\mu_t$，把两项中的 $x_t$ 合并，得到
+代入补充推导 C的 $\tilde\mu_t$，把两项中的 $x_t$ 合并，得到
 
 $$
 \tilde\mu_t=\frac1{\sqrt{\alpha_t}}
 \left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon\right).
 $$
 
-所有系数都由 Schedule 决定。将唯一未知的 $\epsilon$ 换成网络预测，便得到生成时实际使用的 Mean：
-
-$$
-\boxed{\mu_\theta(x_t,t)=\frac1{\sqrt{\alpha_t}}
-\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).}
-$$
-
-**网络预测的是合成 Noise，采样器用它计算退回一步的 Mean。** 直接从 $x_t$ 估计 $x_0$ 也可行，但当 $x_t$ 几乎全是 Noise 时，多种原图都说得通。一次性输出 Conditional Mean 可能落在双峰中间。
-
-### 5.3 为什么代码里通常只剩一行 MSE？
+用 $\epsilon_\theta(x_t,t)$ 替换上式中的 $\epsilon$，就得到正文第 3 节的 Reverse Mean。
 
 让两个 Mean 相减，$x_t$ 项抵消。对 $t\ge2$，
 
@@ -250,16 +302,11 @@ $$
 
 DDPM 常用的 Simple Objective 去掉随时间变化的 $w_t$，并把同一种 Noise Prediction 用到 $t=1$：
 
-$$
-\boxed{L_{\rm simple}=
-\mathbb E_{x_0,t,\epsilon}\|\epsilon-\epsilon_\theta(x_t,t)\|^2.}
-$$
-
 这是对不同时间步重新加权后的训练目标。它与完整 Negative ELBO 有区别，尤其不能把 $t=1$ 的 $\tilde\beta_1=0$ 代入上面的 KL 权重。
 
-## 6. Training and Sampling
+## 实现参考
 
-### 6.1 Training：随机选一步
+### PyTorch · Training
 
 下面是一组最小 PyTorch 示例。数据形状为 `[B, ...]`，网络接收形状为 `[B]` 的整数时间索引，输出与输入数据同形状。代码从 1 开始编号，索引 0 保留给原始数据。
 
@@ -284,7 +331,7 @@ def ddpm_loss(model, x0, params):
 
 例如用 `params = schedule(1000, x0.device)` 构造一条 Linear Schedule。一个 Batch 内的每张图可以独立选择时间步。即使抽到 $t=900$，也只需一次加噪和一次网络调用。
 
-### 6.2 Sampling：从终点逐步返回
+### PyTorch · Sampling
 
 生成时用同一套 Schedule，先将网络切到 `eval()`。这里选择固定的 $\sigma_t^2=\tilde\beta_t$，最后一步直接输出 Mean。
 
@@ -302,16 +349,7 @@ def ddpm_sample(model, shape, params):
     return x
 ```
 
-| 符号 | 何时出现？ | 用途 |
-| --- | --- | --- |
-| $\epsilon_t$ | Forward Process 的单步 | 向 $x_{t-1}$ 注入新的 Noise |
-| $\epsilon$ | Training | 直接构造 $x_t$ 并作为 Target |
-| $\epsilon_\theta$ | Training 与 Sampling | 根据 $x_t,t$ 估计合成 Noise |
-| $z\sim\mathcal N(0,I)$ | Sampling 的每个 $t>1$ | 围绕 $\mu_\theta$ 抽取前一步，保留不确定性 |
-
-Forward Process 的闭式表达式依赖已知的 $x_0$。生成时没有它，下一次网络调用需要用到刚生成的 $x_{t-1}$。这就是为什么训练可以跳步，而标准 DDPM Sampling 需要按顺序执行。
-
-## 7. U-Net 与 Prediction Targets
+### U-Net 与 Prediction Targets
 
 [课件第 44–45 页](https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture2_Diffusion.pdf#page=44)解释了原始 DDPM 的架构选择。预测 Noise 要输出与原图相同大小的张量，又要结合全局结构与局部细节。
 
@@ -334,18 +372,10 @@ Downsampling 让网络看到更大的区域，Skip Connection 保留空间细节
 | Prediction Target | 输出 | 怎样得到 Reverse Mean？ |
 | --- | --- | --- |
 | Mean Prediction | $\mu_\theta$ | 直接使用 |
-| Data Prediction | $\hat x_0$ | 代入第 4 节的 Posterior Mean |
-| Noise Prediction | $\hat\epsilon$ | 代入第 5 节的 Reverse Mean |
+| Data Prediction | $\hat x_0$ | 代入补充推导 C的 Posterior Mean |
+| Noise Prediction | $\hat\epsilon$ | 代入第 3 节的 Reverse Mean |
 
 在给定 Schedule 和时间的条件下，这些量可以换算。但换一个预测目标后仍使用相同的 MSE，就可能改变不同 Noise Level 的训练权重。
-
-## 8. Summary
-
-- **Forward Process** 提供了任意 $t$ 上的训练输入和已知的 Noise。
-- **ELBO** 把整条生成路径的学习拆成一系列局部问题。Gaussian Posterior 让每一步都有可计算的参考答案。
-- **Noise Prediction** 决定 Reverse Mean；Sampling 再按选定的 Variance 抽取下一步。
-
-还有一个问题：同一张带噪图片可能来自不同原图，因此网络通常无法猜中当时抽到的确切 Noise。它在 MSE 下学到的平均值到底有什么意义？[下一篇](score.md#dsm)从 Score 的角度解释这个结果。
 
 ### Lecture 2 · Slides
 

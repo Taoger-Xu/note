@@ -81,80 +81,61 @@ $$
 
 ## 2. How to Learn a Distribution?
 
-### 2.1 KL Divergence
+我们想让 $p_\theta$ 接近 $p_{\mathrm{data}}$，但手里只有 $N$ 条记录。**怎样把这个目标变成一个可以用数据算出来的 Loss？**
 
-给定 $P,Q$ 两个离散的 Probability Distributions，定义
+### 2.1 KL Divergence：怎样衡量差距？
+
+假设机器人绕开障碍物时，一半从左走，一半从右走。如果模型几乎从不选择左边，它就很难解释一半的真实记录。我们可以用 KL Divergence 衡量这种差距：
 
 $$
-D_{\mathrm{KL}}(P\Vert Q)=\sum_z P(z)\log\frac{P(z)}{Q(z)}.
+\min_\theta D_{\mathrm{KL}}(p_{\mathrm{data}}\Vert p_\theta).
 $$
 
-假设真实情况服从 $P$，但我们用 $Q$ 给观测打分。与使用 $P$ 相比，平均多付出的 Negative Log-Likelihood（NLL）就是 $D_{\mathrm{KL}}(P\Vert Q)$。连续情形把求和换成积分。KL Divergence 非负，只有当两个分布几乎处处相同时才为零。
+KL Divergence 非负，两个分布相同时为零。问题是，连 $p_{\mathrm{data}}$ 的表达式都不知道，怎么优化它？
 
-例如 $P=(0.8,0.2)$、$Q=(0.5,0.5)$。使用自然对数，$D_{\mathrm{KL}}(P\Vert Q)\approx0.193$，反过来则约为 $0.223$。方向不同，决定了哪些事件的误差权重更高。
+### 2.2 Maximum Likelihood Estimation：怎样用已有数据？
 
-令 $P=p_{\mathrm{data}}$、$Q=p_\theta$。若真实数据中有一半来自左侧，模型却把左侧的概率压到接近零，那些真实的左绕记录会贡献很大的惩罚。可是我们并不知道 $p_{\mathrm{data}}$ 的表达式，该怎样优化这个目标？
-
-### 2.2 Maximum Likelihood Estimation
-
-在各项有限时，把 KL Divergence 展开：
+把 KL Divergence 展开：
 
 $$
 \begin{aligned}
 D_{\mathrm{KL}}(p_{\mathrm{data}}\Vert p_\theta)
-&=\mathbb E_{p_{\mathrm{data}}}\log p_{\mathrm{data}}(X)\\
-&\quad-\mathbb E_{p_{\mathrm{data}}}\log p_\theta(X).
+&=\underbrace{\mathbb E_{p_{\mathrm{data}}}[\log p_{\mathrm{data}}(X)]}_{\text{Constant w.r.t. }\theta}\\
+&\quad-\mathbb E_{p_{\mathrm{data}}}[\log p_\theta(X)].
 \end{aligned}
 $$
 
-第一项未知，但它与 $\theta$ 无关。于是，最小化这个 KL 等价于最大化第二行中被减去的 Expected Log-Likelihood。用手头的 $N$ 条记录近似这个期望，就得到了 Maximum Likelihood Estimation（MLE）。
+第一项不随 $\theta$ 改变，可以在优化时忽略。要让差距变小，只需让第二行中被减去的 **Expected Log-Likelihood** 变大。
 
-固定 $\theta$，$p_\theta(x)$ 描述哪些观测更常见。固定已看到的 $x$，把同一个式子看作 $\theta$ 的函数，就得到了 **Likelihood**。当 $X$ 连续时，$p_\theta(x)$ 表示 Probability Density，对它在某个区间上积分才能得到该区间的 Probability。
-
-在 i.i.d. 假设下，整个 Dataset 的 Likelihood 是每条记录对应的 Likelihood 之积。取对数保持最大值的位置，还能把连乘变成求和。
+虽然不知道真实分布，但我们可以用手头 $N$ 条独立采集的记录来估计这个平均值：
 
 $$
-\begin{aligned}
-\hat\theta
-&=\arg\max_\theta\prod_{i=1}^N p_\theta(x_i)\\
-&=\arg\max_\theta\sum_{i=1}^N\log p_\theta(x_i)\\
-&=\arg\min_\theta\left[-\frac1N\sum_{i=1}^N\log p_\theta(x_i)\right].
-\end{aligned}
+\mathbb E_{p_{\mathrm{data}}}[\log p_\theta(X)]
+\approx \frac1N\sum_{i=1}^N\log p_\theta(x_i).
 $$
 
-例如，抛一枚硬币 100 次，其中 53 次正面朝上。设正面概率为 $r$，则这串结果的 Likelihood 为 $r^{53}(1-r)^{47}$。Log-Likelihood 对 $r$ 的导数为 $53/r-47/(1-r)$，令其为零得到 $\hat r=0.53$。这个估计会随数据变化，真实概率仍然未知。
+选择让右侧最大的一组参数，就是 **Maximum Likelihood Estimation（MLE）**。例如，只考虑方向时，如果 100 条记录里有 53 条左绕，MLE 给出的左绕概率就是 0.53。
 
-### 2.3 Negative Log-Likelihood
+### 2.3 Negative Log-Likelihood：怎样训练模型？
 
-上式最后一行就是训练中常用的平均 NLL。我们只需在每条已知记录上算出 $\log p_\theta(x_i)$，无须先恢复整个 $p_{\mathrm{data}}$。但即使把 NLL 降到模型允许的最低值，模型是否就一定学到了正确的形状？
-
-### 2.4 Gaussian Fit：一个峰能拟合两条路线吗？ {#gaussian-fit}
-
-后续几篇笔记会沿用同一个例子。令 $X$ 表示机器人避开障碍物时的横向位移。左绕和右绕各占一半，两个方向都允许少量变化。为便于检验答案，这里设定已知的 Bimodal Distribution：
+为了用 Gradient Descent 最小化 Loss，给平均 Log-Likelihood 加一个负号，得到 **Negative Log-Likelihood（NLL）**：
 
 $$
-p_{\rm data}(x)=\tfrac12\mathcal N(x;-2,0.3^2)
-+\tfrac12\mathcal N(x;2,0.3^2).
+\boxed{\mathcal L_{\mathrm{NLL}}(\theta)
+=-\frac1N\sum_{i=1}^N\log p_\theta(x_i).}
 $$
 
-给定同一幅画面，假设模型只能输出一个数字 $u$。它的 Mean Squared Error（MSE）为
+现在只需计算模型给每条记录的 $p_\theta(x_i)$，就能更新 $\theta$。但即使 NLL 已经最小，模型也可能学不到两条路线。
 
-$$
-\mathbb E[(X-u)^2]=\operatorname{Var}(X)+(u-\mathbb E[X])^2=4.09+u^2.
-$$
+#### Gaussian Fit 交互实验 {#gaussian-fit}
 
-所以只预测一个数时，MSE 最小的答案是 0，恰好指向障碍物。现在允许模型输出整个 Gaussian $\mathcal N(\mu,\sigma^2)$。代入上面的二阶矩，得到
-
-$$
-\mathbb E[-\log p_\theta(X)]
-=\tfrac12\log(2\pi\sigma^2)+\frac{4.09+\mu^2}{2\sigma^2}.
-$$
+把方向换成具体的横向位移。假设左右两条路线分别集中在 $-2$ 和 $+2$ 附近，各占一半，Standard Deviation 都是 $0.3$。下图用一个 Gaussian 拟合这个双峰分布。
 
 <iframe src="../../assets/distribution.html" title="Gaussian Fit · 调整 Mean 和 Standard Deviation，比较 Expected NLL" loading="lazy" style="width:100%;height:386px;border:0;border-radius:12px"></iframe>
 
-先把 $\mu$ 移到某一个峰上，再减小 $\sigma$。这一侧拟合得更紧，另一侧的 NLL 却会急剧上升。点击 **Fit Gaussian**，查看总体最优解 $\mu=0,\ \sigma=\sqrt{4.09}\approx2.022$。图中按上式直接计算 Expected NLL，按钮使用解析解，未运行迭代训练。
+先把 $\mu$ 移到左峰，再减小 $\sigma$。左侧拟合得更好，右侧却越来越难解释，Expected NLL 随之升高。点击 **Fit Gaussian** 查看最优解。即使此时 Expected NLL 最低，模型仍把最可能的位置放在了两条路线中间。
 
-最优的单个 Gaussian 仍然给两峰之间分配了过多概率。要表达复杂数据，需要更灵活的 $p_\theta$。对于包含大量像素或 Token 的观测，**怎样既允许各部分相互依赖，又能算出整条记录的 Likelihood？**
+这说明，**NLL 告诉我们怎样选参数，模型结构决定了能表示哪些分布。** 接下来先看 Autoregressive Models 怎样把复杂的 $p_\theta(x)$ 拆成容易计算的小问题。
 
 ## 3. Autoregressive Models
 
@@ -202,47 +183,106 @@ Chain Rule 可以按不同顺序分解同一个 Joint Distribution。实现时�
 
 ## 4. Latent Variable Models & VAE
 
-### 4.1 Latent Variables
+回到第 2 节。一个 Gaussian 装不下左右两条路线，但如果提前知道机器人选了哪一侧，描述它在这一侧的位置就容易多了。
 
-抛硬币得到等可能的方向 $C\in\{-1,+1\}$，再独立抽取 $Z\sim\mathcal N(0,1)$。
+这就是 Latent Variable Model 的出发点。先用 $z$ 表示一次看不见的选择，再描述给定 $z$ 后会看到什么。理解 VAE 需要区分两个方向：
+
+| 方向 | 已知什么？ | 想得到什么？ |
+| --- | --- | --- |
+| Generation · $z\to x$ | 给定一种可能的原因 | Decoder 给出观测的分布 $p_\theta(x\mid z)$ |
+| Inference · $x\to z$ | 给定一条真实记录 | Encoder 估计哪些原因可能产生它，即 $q_\phi(z\mid x)$ |
+
+**生成时可以先选原因，再生成结果。训练时手里通常只有结果，怎样知道应该让 Decoder 从哪个 $z$ 学着还原它？**
+
+### 4.1 Latent Variable：先选方向，再决定偏移量
+
+假设我们只记录了横向位移 $x$，没有记录机器人原本打算从哪边绕。用 $z=-1$ 和 $z=+1$ 表示左右两种意图。一个能生成第 2 节双峰的模型是
 
 $$
-X=2C+0.3Z.
+\underbrace{p(z=-1)=p(z=+1)=\tfrac12}_{\text{Prior}},
+\qquad
+\underbrace{p_\theta(x\mid z)=\mathcal N(x;2z,0.3^2)}_{\text{Decoder}}.
 $$
 
-$C$ 决定绕哪边，$Z$ 决定在这一侧偏多远。这里我们亲手写出了生成机制。换成图像，哪些变量决定物体类别、姿态和光照往往未知，我们只能拿到最终样本。
+例如，先抽到 $z=-1$，再从中心为 $-2$ 的 Gaussian 中抽到 $x=-1.8$。记录里只有 $-1.8$，看不到产生它的 $z$。这就是这里的 **Latent Variable**。
 
-对这个例子，给定 $C$ 后，$X$ 就是一个容易处理的 Gaussian。把 $C$ 的两个取值按概率加权求和，又恢复了第 2 节的双峰。复杂的边缘形状可以来自几个简单的 Conditional Distributions。
-
-### 4.2 Intractable Marginalization
-
-把决定图片内容的隐藏因素记为连续的 $z$。生成过程先从 Prior $p(z)$ 采样，再由 Decoder 给出 $p_\theta(x\mid z)$。
+先选一侧再抽取位置，可以生成左右两条路线。若想知道模型给某个指定位置分配了多大的 Density，就必须考虑两侧都可能产生它：
 
 $$
-p_\theta(x,z)=p(z)p_\theta(x\mid z),\qquad
+p_\theta(x)=
+\underbrace{\tfrac12 p_\theta(x\mid z=-1)}_{\text{Left}}
++\underbrace{\tfrac12 p_\theta(x\mid z=+1)}_{\text{Right}}.
+$$
+
+这里手工指定了两侧的中心和宽度，以便核对结果。实际训练时，我们希望从记录中学到 Decoder 的参数 $\theta$。
+
+### 4.2 Prior 与 Posterior：看到记录后，判断如何改变？
+
+为了能手算，暂时把精确位移换成一个传感器读数。下文的 $x$ 表示传感器报告「向左」，$z$ 仍表示机器人的真实意图。假设传感器有 80% 的机会报告正确方向。
+
+| $z$ | Prior $p(z)$ | Decoder $p_\theta(x\mid z)$ | Joint $p_\theta(x,z)$ |
+| --- | --- | --- | --- |
+| 左绕 | 0.5 | 0.8 | 0.4 |
+| 右绕 | 0.5 | 0.2 | 0.1 |
+
+同一张表可以回答三个问题。
+
+1. **Prior**：还没看传感器时，左绕的可能性是 $0.5$。
+2. **Evidence**：看到「向左」这条报告的可能性是 $p_\theta(x)=0.4+0.1=0.5$。
+3. **Posterior**：已经看到「向左」后，真实意图是左绕的可能性变为 $0.4/0.5=0.8$。
+
+这一步用到 Bayes’ Rule：
+
+$$
+p_\theta(z\mid x)=
+\frac{\overbrace{p(z)p_\theta(x\mid z)}^{\text{Joint}}}
+{\underbrace{p_\theta(x)}_{\text{Evidence}}}.
+$$
+
+即使知道报告是什么，也不能确定真实方向。一个好的 Encoder 应该保留这种不确定性，例如给左右两种解释分别分配 80% 和 20% 的权重。
+
+### 4.3 Variational Inference：为什么需要单独训练 Encoder？
+
+把传感器读数换成一张卧室照片。用连续向量 $z$ 表示影响画面的隐藏因素。给定一个 $z$，Decoder 可以生成一张图片。要评价一张指定的图片，则要把所有可能的解释加起来：
+
+$$
 p_\theta(x)=\int p(z)p_\theta(x\mid z)\,dz.
 $$
 
-生成一张图只需抽一次 $z$，再从 Decoder 给出的 $p_\theta(x\mid z)$ 中抽取图片。计算指定图片的 Likelihood 却要综合所有可能生成它的 $z$。当 Decoder 是复杂的非线性函数时，这个积分通常很难精确计算。
+这就是上一节表格里「把最后一列相加」的连续版本。当 $z$ 维度很高、Decoder 又是复杂的 Neural Network 时，这个积分通常难以精确计算。于是两个问题同时出现：
 
-### 4.3 Variational Inference
+- **训练 Decoder** 需要最大化 $\log p_\theta(x)$，这里包含难算的积分。
+- **推断 $z$** 需要计算 $p_\theta(z\mid x)$，分母恰好也是这个积分。
 
-根据 Bayes’ Rule，看到图片后，$z$ 的 Posterior 为
+VAE 引入另一个网络 **Encoder**，让它读入 $x$，直接输出一个容易采样、容易计算密度的分布 $q_\phi(z\mid x)$。它的任务是近似由当前 Decoder 和 Prior 共同决定的 $p_\theta(z\mid x)$。
 
-$$
-p_\theta(z\mid x)=\frac{p(z)p_\theta(x\mid z)}{p_\theta(x)}.
-$$
-
-分母恰好是难算的积分。Variational Autoencoder（VAE）引入 Encoder $q_\phi(z\mid x)$ 近似这个 Posterior。
-
-| 符号 | 含义 | 使用场景 |
+| 对象 | 谁决定它？ | 用途 |
 | --- | --- | --- |
-| $p(z)$ | Prior | 常取 Standard Gaussian，生成新图片时提供起点 |
-| $p_\theta(x\mid z)$ | Decoder | 给定 $z$，生成图片或评估 Reconstruction |
-| $p_\theta(z\mid x)$ | True Posterior | 看到图片后，哪些 $z$ 更可能生成它？ |
-| $q_\phi(z\mid x)$ | Approximate Posterior | Encoder 根据图片给出候选 $z$ 的权重 |
+| $p(z)$ · Prior | 通常预先指定为 Standard Gaussian | 生成新样本时提供起点 |
+| $p_\theta(x\mid z)$ · Decoder | 参数 $\theta$ | 给定 $z$，生成或评价一张图片 |
+| $p_\theta(z\mid x)$ · True Posterior | 由前两项通过 Bayes’ Rule 决定 | 表示当前模型对 $x$ 的各种解释及其权重 |
+| $q_\phi(z\mid x)$ · Approximate Posterior | 参数 $\phi$ | 训练时为当前图片提供候选 $z$ |
+
+这里还有一个难点。**既然 True Posterior 算不出来，Encoder 又该拿什么当训练标签？**
 
 ### 4.4 Evidence Lower Bound（ELBO） {#elbo}
+
+#### 先看网络实际优化什么
+
+VAE 不需要为每张图片标注正确的 $z$。给定训练图片 $x$，Encoder 提出候选 $z$，Decoder 评价这个 $z$ 能否解释原图。训练时最小化
+
+$$
+\begin{aligned}
+\mathcal L_{\rm VAE}(x)
+={}&\underbrace{-\mathbb E_{q_\phi(z\mid x)}
+\log p_\theta(x\mid z)}_{\text{Reconstruction Loss}}\\
+&+\underbrace{D_{\rm KL}(q_\phi(z\mid x)\Vert p(z))}_{\text{KL Regularization}}.
+\end{aligned}
+$$
+
+第一项鼓励 Encoder 给能解释原图的 $z$ 更高权重，也训练 Decoder 根据这些 $z$ 还原图片。第二项让 Encoder 偏离 Prior 时付出代价。生成新图片时没有原图可供编码，必须从 Prior 出发，因此这种约束很重要。
+
+两项只用到 Encoder、Decoder 和已经指定的 Prior。下面解释为什么把它们相加，就能同时学习 $\theta$ 和 $\phi$。
 
 #### 从 Posterior Approximation Error 出发
 
@@ -281,7 +321,7 @@ $$
 
 第一种推导告诉我们 ELBO 与 Log-Likelihood 相差多少。第二种推导说明怎样把难算的积分换成可以用 Monte Carlo Sampling 估计的 Expectation。
 
-#### 训练时计算哪两项？
+#### 为什么正好得到开头的两项 Loss？
 
 将 $p_\theta(x,z)=p(z)p_\theta(x\mid z)$ 代入 ELBO，整理得到
 
@@ -293,24 +333,48 @@ $$
 }
 $$
 
-Reconstruction Term 鼓励 Encoder 保留足够的信息，让 Decoder 能解释输入。KL Regularization 限制 Approximate Posterior 偏离 Prior 的程度。第 7.1 节中的 KL 则衡量它与 True Posterior 的差距。训练时只需计算前者。
-
-#### 交互实验：ELBO Gap 有多大？
-
-设 Latent Variable $z$ 是左绕或右绕，Prior 为左右各半。观测 $x$ 表示传感器报告「向左」。若实际左绕，传感器有 80% 的机会报告向左。若实际右绕，仍有 20% 的机会误报向左。
+因此 $\mathcal L_{\rm VAE}(x)=-\mathrm{ELBO}(x)$。把第一个推导中的等式取负，又可以从另一个角度看同一个 Loss：
 
 $$
-p_\theta(x)=0.5\times0.8+0.5\times0.2=0.5,\qquad
-p_\theta(z=\text{左}\mid x)=\frac{0.5\times0.8}{0.5}=0.8.
+\mathcal L_{\rm VAE}(x)=
+-\log p_\theta(x)+
+\underbrace{D_{\rm KL}(q_\phi(z\mid x)\Vert p_\theta(z\mid x))}_{\text{ELBO Gap}}.
 $$
 
-<iframe src="../../assets/elbo.html" title="ELBO Gap 与 Posterior KL" loading="lazy" style="width:100%;height:295px;border:0;border-radius:12px"></iframe>
+固定 Decoder 时，第一项不随 $\phi$ 改变。于是，即使拿不到真实的 $z$ 标签，最小化可计算的 Loss 也会推动 Encoder 缩小 ELBO Gap。联合训练时，Decoder 在变化，对应的 True Posterior 也在变化。
 
-图中使用 Negative ELBO，数值越小越好。先把左绕的权重设为 0.5，此时 Approximate Posterior 与 Prior 完全一致，KL Regularization 为零，但 ELBO Gap 仍约为 0.223。再点「Match Posterior」，差距降到零，KL Regularization 反而约为 0.193。
+| 两个 KL 的区别 | 比较对象 | 能否直接用于训练？ |
+| --- | --- | --- |
+| KL Regularization | Encoder 与 Prior | 可以，两者都已知 |
+| ELBO Gap | Encoder 与 True Posterior | 通常无法直接计算，用于解释下界有多紧 |
+
+#### 交互实验：让 Encoder 自己找到 0.8
+
+回到第 4.2 节的传感器。令 $r=q_\phi(z=\text{左}\mid x)$。从表中读取 Decoder 给出的 0.8、0.2 和 Prior 给出的 0.5，就能算出
+
+$$
+\begin{aligned}
+\mathcal L_{\rm VAE}(r)
+={}&-r\log 0.8-(1-r)\log 0.2\\
+&+r\log(2r)+(1-r)\log(2(1-r)).
+\end{aligned}
+$$
+
+第一行单独看会把 $r$ 推向 1，第二行单独看会把 $r$ 拉回 0.5。拖动滑块，观察两项相加后在哪里最小。
+
+<iframe src="../../assets/elbo.html" title="ELBO Gap 与 Posterior KL" loading="lazy" style="width:100%;height:355px;border:0;border-radius:12px"></iframe>
+
+| $r$ | Reconstruction Loss | KL Regularization | 总 Loss | ELBO Gap |
+| --- | --- | --- | --- | --- |
+| 0.5 | 0.916 | 0 | 0.916 | 0.223 |
+| **0.8** | **0.500** | **0.193** | **0.693** | **0** |
+| 1.0 | 0.223 | 0.693 | 0.916 | 0.223 |
+
+点击 **Match Posterior**，总 Loss 达到 $-\log 0.5\approx0.693$。这个最优解恰好是之前用 Bayes’ Rule 算出的 0.8。**我们没有把 0.8 当作 Encoder 的正确答案交给它，而是通过优化两项 Loss 得到了同一个答案。**
 
 ### 4.5 VAE Architecture
 
-在常见的 Gaussian VAE 中，Encoder 为每个输入输出 $\mu_\phi(x)$ 和 $\log\sigma_\phi^2(x)$。Decoder 根据采样得到的 $z$ 给出 Reconstruction Distribution。
+上面的离散例子可以枚举左右两个选项。回到图片，连续的 $z$ 无法逐个枚举，我们通常用少量采样估计 Reconstruction Loss。在常见的 Gaussian VAE 中，Encoder 为每个输入输出 $\mu_\phi(x)$ 和 $\log\sigma_\phi^2(x)$。Decoder 根据采样得到的 $z$ 给出 Reconstruction Distribution。
 
 ```mermaid
 flowchart LR
@@ -329,7 +393,11 @@ flowchart LR
     style H fill:#246347,color:#fff
 ```
 
-训练时走 Encoder 分支。生成新图片时直接从 Prior 抽取 $z$，不需要输入原图。
+| 场景 | $z$ 从哪里来？ | Decoder 做什么？ |
+| --- | --- | --- |
+| Training | $z\sim q_\phi(z\mid x)$ | 评价原图 $x$，通过 Loss 更新两个网络 |
+| Reconstruction | $z\sim q_\phi(z\mid x)$ 或取其 Mean | 观察还原结果保留了哪些细节 |
+| Generation | $z\sim p(z)$ | 不提供原图，直接生成一张新图 |
 
 ### 4.6 Reparameterization Trick
 

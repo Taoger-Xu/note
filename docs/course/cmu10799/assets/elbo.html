@@ -17,8 +17,10 @@ section{margin-top:10px}
 #evidence{background:#7edccc}
 footer{margin-top:12px;font-size:13px;color:#b9cce0}
 </style>
-<header><b>Fixed Model</b><button>Match Posterior</button></header>
+<header><b>VAE Loss</b><button>Match Posterior</button></header>
 <label>q(Left | x)<input type="range" min="0" max="100" value="50"><output></output></label>
+<section><span>Reconstruction Loss</span><span id="rec"></span></section>
+<section><span>KL Regularization</span><span id="reg"></span></section>
 <section><span>NLL</span><span id="nll"></span></section>
 <div class="track"><div id="evidence"></div></div>
 <section><span>Negative ELBO</span><span id="loss"></span></section>
@@ -30,14 +32,18 @@ const term=(q,p)=>q===0?0:q*Math.log(q/p)
 function update(){
   const q=slider.valueAsNumber/100
   const nll=-Math.log(.5), kl=Math.max(0,term(q,.8)+term(1-q,.2))
-  const total=nll+kl
+  const rec=-q*Math.log(.8)-(1-q)*Math.log(.2)
+  const reg=term(q,.5)+term(1-q,.5)
+  const total=rec+reg
+  document.querySelector('#rec').textContent=rec.toFixed(3)
+  document.querySelector('#reg').textContent=reg.toFixed(3)
   document.querySelector('output').textContent=q.toFixed(2)
   document.querySelector('#nll').textContent=nll.toFixed(3)
   document.querySelector('#loss').textContent=total.toFixed(3)
   for(const id of ['evidence','bound','gap']){
     document.getElementById(id).style.width=100*(id==='gap'?kl:nll)/Math.log(10)+'%'
   }
-  document.querySelector('footer').textContent='橙色部分为Posterior KL = '+kl.toFixed(3)+' nats。'+(q===.8?'此时 ELBO 等于Log-Likelihood。':'调节滑块，观察两条横条何时等长。')
+  document.querySelector('footer').textContent='橙色部分为 ELBO Gap = '+kl.toFixed(3)+' nats。'+(q===.8?'此时 ELBO 等于 Log-Likelihood。':'调节滑块，观察两条横条何时等长。')
 }
 slider.oninput=update
 document.querySelector('button').onclick=()=>{slider.value=80;update()}
