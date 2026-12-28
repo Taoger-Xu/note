@@ -196,7 +196,8 @@ nav:
           - course/cmu10799/index.md
           - Lecture:
               - Generative Modeling: course/cmu10799/lecture/basics.md
-              - Diffusion & Score: course/cmu10799/lecture/diffusion.md
+              - DDPM: course/cmu10799/lecture/diffusion.md
+              - Score Matching: course/cmu10799/lecture/score.md
               - Flow Matching: course/cmu10799/lecture/flow.md
               - Sampling & Acceleration: course/cmu10799/lecture/sampling.md
               - Controllable Generation: course/cmu10799/lecture/guidance.md

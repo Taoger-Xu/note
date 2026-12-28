@@ -57,16 +57,17 @@ $$
 | 笔记 | 核心问题 | 原课讲次 |
 | --- | --- | --- |
 | [01 · Generative Modeling](lecture/basics.md) | 如何从有限样本学习未知分布？预测均值会丢失什么？ | L1 |
-| [02 · Diffusion & Score](lecture/diffusion.md) | 已知怎样加噪，如何学会反向生成？ | L2、L4 |
+| [02A · DDPM](lecture/diffusion.md) | 如何从 ELBO 推导出 Noise Prediction？ | L2 |
+| [02B · Score Matching](lecture/score.md) | 为什么预测 Noise 也能学到 Score？ | L4 |
 | [03 · Flow Matching](lecture/flow.md) | 单条训练路径是直线，生成轨迹为什么会弯曲？ | L5 |
 | [04 · Sampling & Acceleration](lecture/sampling.md) | 怎样用更少的网络调用保住两个峰？ | L6、L10 |
 | [05 · Controllable Generation](lecture/guidance.md) | 如何指定绕行方向，又保留动作多样性？ | L7–L9、L11 |
 | [06 · Discrete Generation](lecture/discrete.md) | 如果只能输出左、右等符号，速度如何定义？ | L12–L13 |
 
-想接着 [CS285 的 Flow Policies](../cs285/lecture/imitation-learning.md#flow-matching) 学习，可以先看第 3 篇的推导和交互实验。关注推理效率，可以对照第 4 篇的采样预算与第 5 篇的引导开销。
+想接着 [CS285 的 Flow Policies](../cs285/lecture/imitation-learning.md#flow-matching) 学习，可以先看[Flow Matching](lecture/flow.md) 的推导和交互实验。关注推理效率，可以对照[Sampling](lecture/sampling.md) 的采样预算与 [Guidance](lecture/guidance.md) 的引导开销。
 
 ## 课程资料
 
 [课程概览](https://kellyyutonghe.github.io/10799S26/assets/slides/Lecture0_Overview.pdf) · [完整课表、视频和阅读材料](https://kellyyutonghe.github.io/10799S26/schedule/)
 
-六篇按主题编号。原课 L3 的 Modal 训练与部署实践可从课表单独查看。双峰例子与交互实验是为这组笔记设计的教学示例。
+02A 和 02B 分别对应 L2 和 L4。原课 L3 的 Modal 训练与部署实践可从课表单独查看。双峰例子与交互实验是为这组笔记设计的教学示例。

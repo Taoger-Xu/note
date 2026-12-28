@@ -39,7 +39,7 @@ NFE（Number of Function Evaluations）记录速度场求值次数。假设每�
 
 ## 3. 利用扩散过程的结构
 
-回到第 2 篇的加噪记号 $x_t=a_t x_0+b_t\epsilon$。对于更干净的时刻 $s < t$，确定性 DDIM 更新为
+回到[DDPM](diffusion.md) 的记号 $x_t=a_t x_0+b_t\epsilon$。对于更干净的时刻 $s < t$，确定性 DDIM 更新为
 
 $$
 \hat x_0=(x_t-b_t\hat\epsilon)/a_t,
